@@ -16,9 +16,12 @@ The first release, 0.1.0.
 - `hybopt.benchmarks`: the Peaks, Ackley and Himmelblau test functions with their domains and known
   minima, sampling, and CSV files of the samples.
 - `hybopt.net.FeedForwardNet`, built from arrays, a PyTorch model or a saved surrogate.
-- `hybopt.bounds.interval_bounds`: pre-activation bounds by interval arithmetic.
-- `hybopt.methods`: the method registry, with `relu.bigm_ia` (big-M with interval bounds) and
-  `tanh.pq` (piecewise-quadratic relaxation of tanh).
+- `hybopt.bounds`: pre-activation bounds by interval arithmetic (`interval_bounds`) and, for
+  ReLU networks, by LP-based bound tightening (`obbt_bounds`, with Gurobi if installed, else
+  HiGHS).
+- `hybopt.methods`: the method registry, with `relu.bigm_ia` (big-M with interval bounds),
+  `relu.bigm_obbt` (big-M with LP-based bound tightening), `relu.bigm_scaled` (big-M on the
+  a-posteriori scaled network) and `tanh.pq` (piecewise-quadratic relaxation of tanh).
 - `hybopt.embed.embed` and `hybopt.solve.minimize_output`.
 - Scripts to generate the benchmark data and train the benchmark networks, and the trained networks
   in `outputs/`.

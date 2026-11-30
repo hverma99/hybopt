@@ -10,6 +10,10 @@ import numpy as np
 
 from hybopt.net import ACTIVATION_FUNCTIONS, FeedForwardNet
 
+# LP solvers for obbt_bounds, in order of preference: gurobipy comes with the gurobi extra, HiGHS
+# with every install.
+LP_SOLVERS = ("gurobi_persistent", "appsi_highs")
+
 
 def interval_bounds(net: FeedForwardNet) -> list[tuple[np.ndarray, np.ndarray]]:
     r"""
@@ -33,7 +37,7 @@ def interval_bounds(net: FeedForwardNet) -> list[tuple[np.ndarray, np.ndarray]]:
 
 
 def obbt_bounds(
-    net: FeedForwardNet, solver: str = "gurobi_persistent", tolerance: float = 1e-6
+    net: FeedForwardNet, solver: str | None = None, tolerance: float = 1e-6
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     r"""
     Pre-activation bounds of a ReLU network by LP-based bound tightening (Plate et al. 2026, eq. 8):
@@ -45,8 +49,9 @@ def obbt_bounds(
     Every bound is widened by ``tolerance`` against the LP solver's feasibility tolerance and never
     looser than the interval bound.
 
-    solver    : Pyomo name of an LP solver. With a persistent one (default "gurobi_persistent") the
-                model of each layer is sent to the solver once and only the objective changes.
+    solver    : Pyomo name of an LP solver; by default the first available of ``LP_SOLVERS``. With a
+                persistent one (e.g. "gurobi_persistent") the model of each layer is sent to the
+                solver once and only the objective changes.
     tolerance : Absolute margin added outward to every LP bound.
     """
     # imported here because hybopt.methods.relu imports this module
@@ -57,6 +62,11 @@ def obbt_bounds(
 
     if net.activation != "relu":
         raise ValueError(f"obbt_bounds needs a relu network, got {net.activation}")
+    if solver is None:
+        available = (
+            name for name in LP_SOLVERS if pyo.SolverFactory(name).available(exception_flag=False)
+        )
+        solver = next(available, LP_SOLVERS[-1])  # if none is available, the check below says so
     optimizer = pyo.SolverFactory(solver)
     if not optimizer.available(exception_flag=False):
         raise ValueError(f"solver {solver!r} is not available to Pyomo")

@@ -92,7 +92,7 @@ def bigm_ia(block: pyo.Block, net: FeedForwardNet) -> None:
 def bigm_obbt(block: pyo.Block, net: FeedForwardNet) -> None:
     """
     R2 (relu.bigm_obbt): big-M encoding with bounds from LP-based bound tightening (eq. 8), solved
-    with Gurobi; neurons the tighter bounds make stable get no binary.
+    with Gurobi if it is installed, else HiGHS; neurons the tighter bounds make stable get no binary.
     """
     add_bigm(block, net, obbt_bounds(net))
 

@@ -1,7 +1,9 @@
 import itertools
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+import pyomo.environ as pyo
 import pytest
 
 from hybopt.ann.network import build_model
@@ -156,3 +158,34 @@ def test_obbt_needs_a_relu_network():
 def test_obbt_unavailable_solver():
     with pytest.raises(ValueError, match="solver 'no_such_solver' is not available"):
         obbt_bounds(ABSOLUTE_VALUE, solver="no_such_solver")
+
+
+def test_obbt_takes_the_first_available_solver(monkeypatch):
+    # e.g. without the gurobi extra, gurobi_persistent is unavailable and HiGHS solves the LPs
+    monkeypatch.setattr("hybopt.bounds.LP_SOLVERS", ("no_such_solver", "appsi_highs"))
+    _, (_, upper) = obbt_bounds(ABSOLUTE_VALUE)
+    assert upper[0] == pytest.approx(1.0, abs=2e-6)
+
+
+def test_obbt_without_any_available_solver(monkeypatch):
+    monkeypatch.setattr("hybopt.bounds.LP_SOLVERS", ("no_such_solver", "no_other_solver"))
+    with pytest.raises(ValueError, match="solver 'no_other_solver' is not available"):
+        obbt_bounds(ABSOLUTE_VALUE)
+
+
+class NonOptimalSolver:
+    """Stands in for an LP solver that stops before it reaches the optimum."""
+
+    def available(self, exception_flag=True):
+        return True
+
+    def solve(self, model):
+        termination = pyo.TerminationCondition.maxIterations
+        return SimpleNamespace(solver=SimpleNamespace(termination_condition=termination))
+
+
+def test_obbt_needs_optimal_lps(monkeypatch):
+    # a bound from an LP that is not solved to optimality could cut off reachable values
+    monkeypatch.setattr(pyo, "SolverFactory", lambda name: NonOptimalSolver())
+    with pytest.raises(RuntimeError, match="stub stopped with .* bound LP of layer 2, neuron 0"):
+        obbt_bounds(ABSOLUTE_VALUE, solver="stub")
