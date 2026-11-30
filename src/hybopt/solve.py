@@ -22,7 +22,7 @@ class Solution:
     """
     An optimal solution of ``minimize_output``.
 
-    x         : Optimal inputs, shape (n_inputs,).
+    x         : Optimal inputs, shape (n_inputs,), within the network's input box.
     objective : The minimized output of the model at x (the network output for exact methods).
     bound     : The solver's dual bound on the objective. For exact methods it equals objective up to
                 the solver's tolerances; for relaxations it is a valid lower bound on the network's
@@ -85,8 +85,12 @@ def minimize_output(
     bound = results.problem.lower_bound
     if bound is None or not np.isfinite(bound):  # the solver reported no dual bound
         bound = objective
+    # A solver may return inputs outside the box by up to its feasibility tolerance.
+    x = np.clip(
+        [pyo.value(model.nn.x[0, i]) for i in range(net.n_inputs)], net.lower_bound, net.upper_bound
+    )
     return Solution(
-        x=np.array([pyo.value(model.nn.x[0, i]) for i in range(net.n_inputs)]),
+        x=x,
         objective=objective,
         bound=float(bound),
         model=model,
