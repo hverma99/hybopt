@@ -98,4 +98,23 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.pytest.ini_options]
+minversion = "8.0"
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+log_cli_level = "info"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["hybopt"]
+# The tests run the scripts in subprocesses; patch = ["subprocess"] measures them there.
+source_dirs = ["scripts", "docs/figures"]
+patch = ["subprocess"]
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 87  # measured 87.94%; raise it as tests are added (target 100), never lower it
+show_missing = true
+skip_covered = true
+# A script's `if __name__ == "__main__":` is never false when it runs as a script.
+partial_also = ['if __name__ == .__main__.:']
