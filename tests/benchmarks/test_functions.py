@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.optimize import minimize
 
-from benchmarks.functions import FUNCTIONS, TestFunction, get_function
+from hybopt.benchmarks.functions import FUNCTIONS, TestFunction, get_function
 
 NAMES = sorted(FUNCTIONS)
 

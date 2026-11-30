@@ -12,7 +12,7 @@ from hybopt.ann import ANNSurrogate, TrainSettings, fit_ann
 from hybopt.ann.data import DataModule
 from hybopt.ann.network import build_model, fold_normalization, load_model
 from hybopt.ann.train import train_network
-from benchmarks import get_function, sample_dataset, sample_function
+from hybopt.benchmarks import get_function, sample_dataset, sample_function
 from hybopt.data import Dataset
 
 SPLIT = {"train": 0.7, "val": 0.15, "test": 0.15}
