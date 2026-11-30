@@ -31,7 +31,3 @@ print(solution.x, solution.objective)  # minimum -1 at x = 1
 Networks trained with `hybopt.ann` load with `FeedForwardNet.load(folder)`; PyTorch models convert with
 `FeedForwardNet.from_torch(model, lower_bound, upper_bound)`. Use `hybopt.embed.embed` to add a network
 to a larger Pyomo model.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
