@@ -9,7 +9,7 @@ from hybopt.solve import minimize_output
 
 ROOT = Path(__file__).resolve().parents[1]
 SOLVERS = ["appsi_highs", "gurobi_direct"]
-RELU_METHODS = ["relu.bigm_ia", "relu.bigm_scaled"]
+RELU_METHODS = ["relu.bigm_ia", "relu.bigm_obbt", "relu.bigm_scaled"]
 TOLERANCE = 1e-5  # MILP feasibility and integrality tolerances allow small deviations
 
 # y = 2 relu(x - 1) - relu(x) on [-2, 3]: minimum -1 at x = 1
@@ -57,7 +57,8 @@ def test_solvers_agree():
 def test_methods_agree():
     net = FeedForwardNet.load(ROOT / "outputs/relu/models/himmelblau__relu__h3x20__t0")
     objectives = [minimize_output(net, m, "gurobi_direct").objective for m in RELU_METHODS]
-    assert objectives[0] == pytest.approx(objectives[1], abs=TOLERANCE)
+    for objective in objectives[1:]:
+        assert objective == pytest.approx(objectives[0], abs=TOLERANCE)
 
 
 def test_solution_holds_the_solved_model():

@@ -10,7 +10,7 @@ import numpy as np
 import pyomo.environ as pyo
 from scipy.optimize import minimize
 
-from hybopt.bounds import interval_bounds
+from hybopt.bounds import interval_bounds, obbt_bounds
 from hybopt.net import FeedForwardNet
 
 
@@ -87,6 +87,14 @@ def bigm_ia(block: pyo.Block, net: FeedForwardNet) -> None:
     R1 (relu.bigm_ia), the baseline: big-M encoding with interval-arithmetic bounds (eqs. 5-7).
     """
     add_bigm(block, net, interval_bounds(net))
+
+
+def bigm_obbt(block: pyo.Block, net: FeedForwardNet) -> None:
+    """
+    R2 (relu.bigm_obbt): big-M encoding with bounds from LP-based bound tightening (eq. 8), solved
+    with Gurobi if it is installed, else HiGHS; neurons the tighter bounds make stable get no binary.
+    """
+    add_bigm(block, net, obbt_bounds(net))
 
 
 # A-posteriori scaling (R3, Section 2.3). ReLU is positively homogeneous, relu(c a) = c relu(a) for
