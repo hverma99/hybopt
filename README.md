@@ -1,5 +1,10 @@
 # hybopt
 
+[![PyPI](https://img.shields.io/pypi/v/hybopt)](https://pypi.org/project/hybopt/)
+[![Python](https://img.shields.io/pypi/pyversions/hybopt)](https://pypi.org/project/hybopt/)
+[![CI](https://github.com/hverma99/hybopt/actions/workflows/ci.yml/badge.svg)](https://github.com/hverma99/hybopt/actions/workflows/ci.yml)
+[![Docs](https://github.com/hverma99/hybopt/actions/workflows/docs.yml/badge.svg)](https://hverma99.github.io/hybopt/)
+
 Embed trained ReLU and tanh feed-forward neural networks in Pyomo optimization models, and benchmark
 the formulations that do it.
 
@@ -14,7 +19,7 @@ pip install hybopt            # HiGHS (open source) included
 pip install "hybopt[gurobi]"  # adds gurobipy
 ```
 
-The `gurobipy` wheel ships a size-limited licence. Larger models need your own Gurobi licence.
+The `gurobipy` wheel ships a size-limited license. Larger models need your own Gurobi license.
 
 ## Quickstart
 
@@ -31,3 +36,11 @@ print(solution.x, solution.objective)  # minimum -1 at x = 1
 Networks trained with `hybopt.ann` load with `FeedForwardNet.load(folder)`; PyTorch models convert with
 `FeedForwardNet.from_torch(model, lower_bound, upper_bound)`. Use `hybopt.embed.embed` to add a network
 to a larger Pyomo model.
+
+## Documentation
+
+https://hverma99.github.io/hybopt/: [installation](https://hverma99.github.io/hybopt/installation.html),
+[quickstart](https://hverma99.github.io/hybopt/quickstart.html),
+[methods](https://hverma99.github.io/hybopt/methods.html) and the
+[API reference](https://hverma99.github.io/hybopt/api.html). To work on hybopt, see
+[CONTRIBUTING.md](https://github.com/hverma99/hybopt/blob/main/CONTRIBUTING.md).

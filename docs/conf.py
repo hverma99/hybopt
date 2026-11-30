@@ -4,6 +4,7 @@ from importlib.metadata import version as _version
 
 project = "hybopt"
 author = "Brooke Soobrian, Harshit Verma, Zhe Li, Kouroche Bouchiat"
+copyright = f"2026, {author}"
 release = _version("hybopt")
 
 extensions = [
@@ -14,6 +15,7 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
     "matplotlib.sphinxext.plot_directive",
+    "sphinx_copybutton",
 ]
 
 # Figures drawn by ``.. plot::`` in docstrings (e.g. hybopt.methods.tanh), from the package code.
@@ -41,3 +43,9 @@ exclude_patterns = ["_build", "description.md", "proposal.tex"]
 
 html_theme = "furo"
 html_title = "hybopt"
+# "Edit this page" and "view source" links to the page's file on GitHub
+html_theme_options = {
+    "source_repository": "https://github.com/hverma99/hybopt",
+    "source_branch": "main",
+    "source_directory": "docs/",
+}

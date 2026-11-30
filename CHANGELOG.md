@@ -6,6 +6,11 @@ All notable changes to hybopt are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Documentation pages: installation (solvers and Gurobi licenses), a quickstart whose examples run
+  as tests, the methods, a contributing guide and the changelog.
+
 ## [0.1.0] - 2026-11-30
 
 The first release. It needs Python 3.11 or newer; Gurobi support is the optional extra
