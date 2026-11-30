@@ -6,8 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "0 6 * * 1"  # Mondays: catches breakage from new dependency releases
-
+    - cron: "0 6 * * 1"
 permissions:
   contents: read
 
