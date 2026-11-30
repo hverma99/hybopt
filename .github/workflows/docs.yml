@@ -2,29 +2,49 @@ name: Docs
 
 on:
   pull_request:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}  # never cancel a deployment
 
 jobs:
   build-docs:
     runs-on: ubuntu-latest
     steps:
-      # setup
-      - uses: actions/checkout@v5
-      - name: Install uv
-        uses: astral-sh/setup-uv@v6
-      - name: Install project with doc deps
-        run: uv sync --group docs
-
-      # build (warnings are errors, so broken docstrings or references fail the check)
-      - name: Build HTML documentation
-        run: uv run sphinx-build -M html docs docs/_build -W --keep-going
-
-      # finalize
-      - name: Upload HTML result
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the version shown in the docs comes from the git tags
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Build the HTML docs (warnings are errors)
+        run: uvx nox -s docs
+      - name: Upload the HTML for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
         with:
           name: html_docs
-          path: docs/_build/html/*
+          path: docs/_build/html/
+      - name: Upload the HTML for GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/_build/html/
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build-docs
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
