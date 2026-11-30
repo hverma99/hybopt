@@ -42,9 +42,7 @@ def as_arrays(x, y) -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
         if array.ndim == 1:
             array = array[:, None]
         if array.ndim != 2 or array.shape[1:] == (0,):
-            raise ValueError(
-                f"{name} must be 2-D (samples x columns), got shape {array.shape}"
-            )
+            raise ValueError(f"{name} must be 2-D (samples x columns), got shape {array.shape}")
         if not np.all(np.isfinite(array)):
             raise ValueError(f"{name} contains NaN or infinite values")
         arrays.append(array)
@@ -61,13 +59,9 @@ def as_arrays(x, y) -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
     output_names = column_names(y, "y", y_array.shape[1])
     for names, name in ((input_names, "x"), (output_names, "y")):
         if len(set(names)) != len(names):
-            raise ValueError(
-                f"the columns of {name} must have unique names, got {names}"
-            )
+            raise ValueError(f"the columns of {name} must have unique names, got {names}")
     if shared := sorted(set(input_names) & set(output_names)):
-        raise ValueError(
-            f"inputs and outputs must have different names, both have {shared}"
-        )
+        raise ValueError(f"inputs and outputs must have different names, both have {shared}")
     return x_array, y_array, input_names, output_names
 
 
@@ -110,9 +104,7 @@ def input_box(x: np.ndarray, lower_bound, upper_bound, names: list[str]):
         )
     for name, lo, hi, column in zip(names, lower, upper, x.T):
         if not lo < hi:
-            raise ValueError(
-                f"input {name!r}: lower_bound {lo:g} must be below upper_bound {hi:g}"
-            )
+            raise ValueError(f"input {name!r}: lower_bound {lo:g} must be below upper_bound {hi:g}")
         if column.min() < lo or column.max() > hi:
             raise ValueError(
                 f"input {name!r} has values in [{column.min():g}, {column.max():g}], "
@@ -164,9 +156,7 @@ class Dataset:
         inputs, outputs = list(inputs), list(outputs)
         missing = [c for c in inputs + outputs if c not in frame.columns]
         if missing:
-            raise ValueError(
-                f"columns {missing} are not in the data; it has {list(frame.columns)}"
-            )
+            raise ValueError(f"columns {missing} are not in the data; it has {list(frame.columns)}")
         if overlap := sorted(set(inputs) & set(outputs)):
             raise ValueError(f"columns {overlap} are listed as both inputs and outputs")
         return cls(frame[inputs], frame[outputs], lower_bound, upper_bound, name)

@@ -79,9 +79,7 @@ class ANNSurrogate:
             y = self.predict(x[self.input_names].to_numpy(dtype=float))
             return pd.DataFrame(y, columns=self.output_names, index=x.index)
 
-        x = np.ascontiguousarray(
-            x, dtype=float
-        )  # torch rejects views such as reordered columns
+        x = np.ascontiguousarray(x, dtype=float)  # torch rejects views such as reordered columns
         if x.ndim == 1:
             x = x[:, None] if len(self.input_names) == 1 else x[None, :]
         if x.ndim != 2 or x.shape[1] != len(self.input_names):
@@ -92,9 +90,7 @@ class ANNSurrogate:
         with torch.no_grad():
             return self.model(torch.tensor(x, dtype=torch.float64)).numpy()
 
-    def save(
-        self, folder: Path, meta: dict | None = None, overwrite: bool = False
-    ) -> None:
+    def save(self, folder: Path, meta: dict | None = None, overwrite: bool = False) -> None:
         """
         Save to ``folder``: model.pt (weights), meta.json (scaling, bounds, errors, ...) and
         history.csv. Extra entries in ``meta`` are added to meta.json. An existing model is
@@ -206,13 +202,9 @@ def fit_ann(
     width = positive_int(width, "width")
     settings = settings if settings is not None else TrainSettings()
     if save_to is not None and (Path(save_to) / "model.pt").exists() and not overwrite:
-        raise FileExistsError(
-            f"{save_to} already holds a model; pass overwrite=True to replace it"
-        )
+        raise FileExistsError(f"{save_to} already holds a model; pass overwrite=True to replace it")
 
-    dm = DataModule(
-        data, batch_size=settings.batch_size, split=split, random_state=split_seed
-    )
+    dm = DataModule(data, batch_size=settings.batch_size, split=split, random_state=split_seed)
 
     start = time.perf_counter()
     model = build_model(dm.n_inputs, [width] * depth, dm.n_outputs, activation, seed)

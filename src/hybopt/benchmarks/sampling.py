@@ -37,9 +37,7 @@ def sample_function(
     elif design == "uniform":
         unit = rng.random((n_points, dim))
     else:
-        raise ValueError(
-            f"unknown sampling method {design!r}; only 'lhs' and 'uniform' supported"
-        )
+        raise ValueError(f"unknown sampling method {design!r}; only 'lhs' and 'uniform' supported")
     x = qmc.scale(unit, function.lower_bound, function.upper_bound)
     return x, function(x)
 
@@ -65,9 +63,7 @@ def save_samples(x: np.ndarray, y: np.ndarray, path: Path) -> None:
     columns = [f"x{i + 1}" for i in range(x.shape[1])] + y_columns
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(np.hstack([x, y]), columns=columns).to_csv(
-        path, index=False, float_format="%.17g"
-    )
+    pd.DataFrame(np.hstack([x, y]), columns=columns).to_csv(path, index=False, float_format="%.17g")
 
 
 def load_samples(path: Path) -> tuple[np.ndarray, np.ndarray]:

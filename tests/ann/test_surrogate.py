@@ -7,7 +7,7 @@ import pytest
 import torch
 from torch import nn
 
-import hybopt.ann as ann
+from hybopt import ann
 from hybopt.ann import ANNSurrogate, TrainSettings, fit_ann
 from hybopt.ann.data import DataModule
 from hybopt.ann.network import build_model, fold_normalization, load_model
@@ -26,7 +26,7 @@ def synthetic(n, seed=0):
         [
             np.sin(np.pi * x[:, 0]) * x[:, 1],
             50 * (x[:, 0] ** 2 + 0.5 * x[:, 2]),
-            np.exp(-x[:, 1] ** 2) * np.cos(2 * x[:, 2]) + 1000,
+            np.exp(-(x[:, 1] ** 2)) * np.cos(2 * x[:, 2]) + 1000,
         ]
     )
     return x, y
@@ -58,7 +58,15 @@ def relative_errors(surrogate: ANNSurrogate, x, y) -> np.ndarray:
 @pytest.mark.parametrize("activation", ["tanh", "relu"])
 def test_fits_a_synthetic_function_with_several_outputs(activation):
     x, y = synthetic(2000)
-    s = fit_ann(x, y, split=SPLIT, activation=activation, depth=2, width=32, settings=TrainSettings(epochs=150, patience=150))
+    s = fit_ann(
+        x,
+        y,
+        split=SPLIT,
+        activation=activation,
+        depth=2,
+        width=32,
+        settings=TrainSettings(epochs=150, patience=150),
+    )
     assert s.output_names == ["y1", "y2", "y3"]
     for split in ("train", "val", "test"):
         for name, values in s.metrics[split]["per_output"].items():
@@ -70,7 +78,15 @@ def test_fits_a_synthetic_function_with_several_outputs(activation):
 @pytest.mark.parametrize("activation", ["tanh", "relu"])
 def test_fits_process_data_with_named_columns(activation):
     x, y = reactor(2000)
-    s = fit_ann(pd.DataFrame(x, columns=["T", "tau"]), pd.DataFrame(y, columns=["conversion", "duty"]), split=(0.7, 0.15, 0.15), activation=activation, depth=2, width=32, settings=TrainSettings(epochs=150, patience=150))
+    s = fit_ann(
+        pd.DataFrame(x, columns=["T", "tau"]),
+        pd.DataFrame(y, columns=["conversion", "duty"]),
+        split=(0.7, 0.15, 0.15),
+        activation=activation,
+        depth=2,
+        width=32,
+        settings=TrainSettings(epochs=150, patience=150),
+    )
     assert s.input_names == ["T", "tau"] and s.output_names == ["conversion", "duty"]
     assert list(s.metrics["test"]["per_output"]) == ["conversion", "duty"]
     assert s.metrics["test"]["rel_rmse"] < 0.1
@@ -81,7 +97,9 @@ def test_fits_process_data_with_named_columns(activation):
 def test_fits_a_function_of_a_single_input():
     x = np.linspace(-2, 2, 400)
     settings = TrainSettings(batch_size=16, epochs=300)  # 280 training points: use small batches
-    s = fit_ann(x, np.tanh(3 * x), split=SPLIT, activation="tanh", depth=1, width=16, settings=settings)
+    s = fit_ann(
+        x, np.tanh(3 * x), split=SPLIT, activation="tanh", depth=1, width=16, settings=settings
+    )
     assert s.input_names == ["x1"] and s.output_names == ["y"]
     assert s.predict(np.array([0.5, -0.5])).shape == (2, 1)
     assert s.metrics["test"]["rel_rmse"] < 0.1
@@ -93,7 +111,17 @@ def test_fits_a_function_of_a_single_input():
 def test_benchmark_function_through_the_general_api():
     fn = get_function("peaks")
     x, y = sample_function(fn, 2000, seed=0)
-    s = fit_ann(x, y, split=SPLIT, activation="relu", depth=2, width=20, lower_bound=fn.lower_bound, upper_bound=fn.upper_bound, settings=TrainSettings(epochs=100))
+    s = fit_ann(
+        x,
+        y,
+        split=SPLIT,
+        activation="relu",
+        depth=2,
+        width=20,
+        lower_bound=fn.lower_bound,
+        upper_bound=fn.upper_bound,
+        settings=TrainSettings(epochs=100),
+    )
     assert s.lower_bound == [-2.0, -2.0] and s.upper_bound == [2.0, 2.0]
     assert s.metrics["test"]["rel_rmse"] < 0.2
     x_new, y_new = sample_function(fn, 500, seed=1)
@@ -106,9 +134,23 @@ def test_fit_ann_is_exactly_the_building_blocks():
     fn = get_function("himmelblau")
     x, y = sample_function(fn, 500, seed=0)
     settings = TrainSettings(epochs=5)
-    s = fit_ann(x, y, split=SPLIT, activation="tanh", depth=2, width=6, lower_bound=fn.lower_bound, upper_bound=fn.upper_bound, seed=3, split_seed=4, settings=settings)
+    s = fit_ann(
+        x,
+        y,
+        split=SPLIT,
+        activation="tanh",
+        depth=2,
+        width=6,
+        lower_bound=fn.lower_bound,
+        upper_bound=fn.upper_bound,
+        seed=3,
+        split_seed=4,
+        settings=settings,
+    )
 
-    dm = DataModule(Dataset(x, y, fn.lower_bound, fn.upper_bound), settings.batch_size, SPLIT, random_state=4)
+    dm = DataModule(
+        Dataset(x, y, fn.lower_bound, fn.upper_bound), settings.batch_size, SPLIT, random_state=4
+    )
     model = build_model(2, [6, 6], 1, "tanh", seed=3)
     train_network(model, *dm.labeled_data_loader(shuffle_seed=3)[:2], settings)
     manual = fold_normalization(model, dm.normalization)
@@ -122,7 +164,9 @@ def test_fit_ann_is_exactly_the_building_blocks():
 def test_fit_ann_accepts_a_dataset():
     x, y = reactor(400)
     frame = pd.DataFrame(np.column_stack([x, y]), columns=["T", "tau", "conversion", "duty"])
-    data = Dataset.from_frame(frame, ["T", "tau"], ["conversion", "duty"], [300, 1], [400, 100], name="reactor")
+    data = Dataset.from_frame(
+        frame, ["T", "tau"], ["conversion", "duty"], [300, 1], [400, 100], name="reactor"
+    )
     s = fit_ann(data, split=SPLIT, activation="tanh", depth=1, width=6, settings=FAST)
     assert s.input_names == ["T", "tau"] and s.output_names == ["conversion", "duty"]
     assert s.lower_bound == [300.0, 1.0] and s.upper_bound == [400.0, 100.0]
@@ -132,7 +176,9 @@ def test_fit_ann_accepts_a_dataset():
 def test_dataset_and_arrays_give_the_same_model():
     fn = get_function("peaks")
     x, y = sample_function(fn, 400, seed=0)
-    args = dict(split=SPLIT, activation="relu", depth=2, width=6, seed=1, split_seed=2, settings=FAST)
+    args = dict(
+        split=SPLIT, activation="relu", depth=2, width=6, seed=1, split_seed=2, settings=FAST
+    )
     from_arrays = fit_ann(x, y, lower_bound=fn.lower_bound, upper_bound=fn.upper_bound, **args)
     from_dataset = fit_ann(sample_dataset(fn, 400, seed=0), **args)
     for p, q in zip(from_arrays.model.parameters(), from_dataset.model.parameters()):
@@ -146,7 +192,15 @@ def test_dataset_input_rejects_extra_arguments():
     with pytest.raises(ValueError, match="leave out y, lower_bound and upper_bound"):
         fit_ann(data, data.y, split=SPLIT, activation="relu", depth=1, width=4)
     with pytest.raises(ValueError, match="leave out y, lower_bound and upper_bound"):
-        fit_ann(data, split=SPLIT, activation="relu", depth=1, width=4, lower_bound=[0, 0, 0], upper_bound=[1, 1, 1])
+        fit_ann(
+            data,
+            split=SPLIT,
+            activation="relu",
+            depth=1,
+            width=4,
+            lower_bound=[0, 0, 0],
+            upper_bound=[1, 1, 1],
+        )
 
 
 def test_arrays_need_outputs():
@@ -166,7 +220,9 @@ def test_model_settings_are_keyword_only():
 
 def test_result_fields():
     x, y = synthetic(300)
-    s = fit_ann(x, y, split=SPLIT, activation="relu", depth=3, width=7, seed=5, split_seed=6, settings=FAST)
+    s = fit_ann(
+        x, y, split=SPLIT, activation="relu", depth=3, width=7, seed=5, split_seed=6, settings=FAST
+    )
     dm = DataModule(Dataset(x, y), FAST.batch_size, SPLIT, random_state=6)
     assert s.activation == "relu"
     assert s.input_names == ["x1", "x2", "x3"] and s.output_names == ["y1", "y2", "y3"]
@@ -236,7 +292,9 @@ def test_predict_matches_the_model():
     assert np.array_equal(s.predict(x.tolist()), expected)
 
 
-@pytest.mark.parametrize("x", [np.zeros((5, 2)), np.zeros((5, 4)), np.zeros(2), np.zeros((2, 3, 1))])
+@pytest.mark.parametrize(
+    "x", [np.zeros((5, 2)), np.zeros((5, 4)), np.zeros(2), np.zeros((2, 3, 1))]
+)
 def test_predict_rejects_the_wrong_number_of_inputs(x):
     with pytest.raises(ValueError, match=r"x must have 3 columns \['x1', 'x2', 'x3'\]"):
         small_fit().predict(x)
@@ -373,8 +431,17 @@ def test_load_round_trip(tmp_path):
     loaded = ANNSurrogate.load(tmp_path / "m")
     x, _ = synthetic(50, seed=3)
     assert np.array_equal(loaded.predict(x), s.predict(x))
-    for field in ("activation", "input_names", "output_names", "lower_bound", "upper_bound",
-                  "normalization", "metrics", "history", "training"):
+    for field in (
+        "activation",
+        "input_names",
+        "output_names",
+        "lower_bound",
+        "upper_bound",
+        "normalization",
+        "metrics",
+        "history",
+        "training",
+    ):
         assert getattr(loaded, field) == getattr(s, field), field
     assert not loaded.model.training
 
@@ -403,7 +470,9 @@ def test_refuses_to_overwrite_a_saved_model(tmp_path):
 def test_overwrite_replaces_a_saved_model(tmp_path):
     small_fit(save_to=tmp_path / "m", seed=0)
     s = small_fit(save_to=tmp_path / "m", seed=1, overwrite=True)
-    assert np.array_equal(ANNSurrogate.load(tmp_path / "m").predict(np.zeros((1, 3))), s.predict(np.zeros((1, 3))))
+    assert np.array_equal(
+        ANNSurrogate.load(tmp_path / "m").predict(np.zeros((1, 3))), s.predict(np.zeros((1, 3)))
+    )
 
 
 def test_extra_meta_cannot_override_model_information(tmp_path):
@@ -415,7 +484,16 @@ def test_extra_meta_cannot_override_model_information(tmp_path):
 
 def test_save_and_load_with_names(tmp_path):
     x, y = reactor(300)
-    fit_ann(pd.DataFrame(x, columns=["T", "tau"]), pd.DataFrame(y, columns=["conversion", "duty"]), split=SPLIT, activation="relu", depth=1, width=4, settings=FAST, save_to=tmp_path / "m")
+    fit_ann(
+        pd.DataFrame(x, columns=["T", "tau"]),
+        pd.DataFrame(y, columns=["conversion", "duty"]),
+        split=SPLIT,
+        activation="relu",
+        depth=1,
+        width=4,
+        settings=FAST,
+        save_to=tmp_path / "m",
+    )
     loaded = ANNSurrogate.load(tmp_path / "m")
     assert loaded.input_names == ["T", "tau"] and loaded.output_names == ["conversion", "duty"]
 
@@ -425,13 +503,29 @@ def test_save_and_load_with_names(tmp_path):
 
 def test_dataframe_and_series_inputs():
     x, y = reactor(300)
-    s = fit_ann(pd.DataFrame(x, columns=["T", "tau"]), pd.Series(y[:, 0], name="conversion"), split=SPLIT, activation="tanh", depth=1, width=4, settings=FAST)
+    s = fit_ann(
+        pd.DataFrame(x, columns=["T", "tau"]),
+        pd.Series(y[:, 0], name="conversion"),
+        split=SPLIT,
+        activation="tanh",
+        depth=1,
+        width=4,
+        settings=FAST,
+    )
     assert s.input_names == ["T", "tau"] and s.output_names == ["conversion"]
 
 
 def test_predict_with_a_dataframe_returns_a_dataframe():
     x, y = reactor(300)
-    s = fit_ann(pd.DataFrame(x, columns=["T", "tau"]), pd.DataFrame(y, columns=["conversion", "duty"]), split=SPLIT, activation="relu", depth=1, width=4, settings=FAST)
+    s = fit_ann(
+        pd.DataFrame(x, columns=["T", "tau"]),
+        pd.DataFrame(y, columns=["conversion", "duty"]),
+        split=SPLIT,
+        activation="relu",
+        depth=1,
+        width=4,
+        settings=FAST,
+    )
     new = pd.DataFrame(x[:5], columns=["T", "tau"], index=list("abcde"))
     result = s.predict(new)
     assert isinstance(result, pd.DataFrame)
@@ -441,9 +535,19 @@ def test_predict_with_a_dataframe_returns_a_dataframe():
 
 def test_predict_matches_dataframe_columns_by_name():
     x, y = reactor(300)
-    s = fit_ann(pd.DataFrame(x, columns=["T", "tau"]), y, split=SPLIT, activation="relu", depth=1, width=4, settings=FAST)
+    s = fit_ann(
+        pd.DataFrame(x, columns=["T", "tau"]),
+        y,
+        split=SPLIT,
+        activation="relu",
+        depth=1,
+        width=4,
+        settings=FAST,
+    )
     expected = s.predict(x[:5])
-    reordered = pd.DataFrame({"tau": x[:5, 1], "pressure": 1.0, "T": x[:5, 0]})  # extra column ignored
+    reordered = pd.DataFrame(
+        {"tau": x[:5, 1], "pressure": 1.0, "T": x[:5, 0]}
+    )  # extra column ignored
     assert np.array_equal(s.predict(reordered).to_numpy(), expected)
 
 
@@ -457,7 +561,15 @@ def test_predict_accepts_array_views():
 
 def test_predict_names_missing_dataframe_columns():
     x, y = reactor(300)
-    s = fit_ann(pd.DataFrame(x, columns=["T", "tau"]), y, split=SPLIT, activation="relu", depth=1, width=4, settings=FAST)
+    s = fit_ann(
+        pd.DataFrame(x, columns=["T", "tau"]),
+        y,
+        split=SPLIT,
+        activation="relu",
+        depth=1,
+        width=4,
+        settings=FAST,
+    )
     with pytest.raises(ValueError, match=r"missing the input columns \['tau'\]"):
         s.predict(pd.DataFrame({"T": x[:5, 0]}))
 

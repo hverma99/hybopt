@@ -45,9 +45,17 @@ def title(slot: int, text: str) -> None:
 
 def arrow(start: tuple[float, float], end: tuple[float, float]) -> None:
     fig.patches.append(
-        FancyArrowPatch(start, end, transform=fig.transFigure, arrowstyle=ARROW,
-                        mutation_scale=14, linewidth=1.2, color="black",
-                        joinstyle="miter", capstyle="butt")  # pointed tip, not rounded
+        FancyArrowPatch(
+            start,
+            end,
+            transform=fig.transFigure,
+            arrowstyle=ARROW,
+            mutation_scale=14,
+            linewidth=1.2,
+            color="black",
+            joinstyle="miter",
+            capstyle="butt",
+        )  # pointed tip, not rounded
     )
 
 
@@ -80,8 +88,9 @@ chord_axis = panel(1)
 chord = piece.coefficients(0.0)
 chord_axis.plot(x_wide, np.tanh(x_wide), color="black", linewidth=1.4)
 chord_axis.plot(x_piece, evaluate(chord, x_piece), color=GRAY, linewidth=1.8)
-chord_axis.fill_between(x_piece, evaluate(chord, x_piece), np.tanh(x_piece), color=GRAY,
-                        alpha=0.2, linewidth=0)
+chord_axis.fill_between(
+    x_piece, evaluate(chord, x_piece), np.tanh(x_piece), color=GRAY, alpha=0.2, linewidth=0
+)
 chord_axis.plot([a, b], np.tanh([a, b]), "o", color="black", markersize=4.5)
 chord_axis.text(a + 0.08, np.tanh(a) - 0.13, "a", fontsize=10)
 chord_axis.text(b - 0.05, np.tanh(b) - 0.18, "b", fontsize=10, ha="right")
@@ -93,23 +102,46 @@ chord_axis.set_ylim(-0.4, 1.2)
 title(2, "2. Quadratic bounds")
 band_axis = panel(2)
 band_axis.plot(x_wide, np.tanh(x_wide), color="black", linewidth=1.2)
-band_axis.fill_between(x_piece, evaluate(piece.lower, x_piece), evaluate(piece.upper, x_piece),
-                       color=BLUE, alpha=0.25, linewidth=0)
+band_axis.fill_between(
+    x_piece,
+    evaluate(piece.lower, x_piece),
+    evaluate(piece.upper, x_piece),
+    color=BLUE,
+    alpha=0.25,
+    linewidth=0,
+)
 band_axis.plot(x_piece, evaluate(piece.upper, x_piece), color=BLUE, linewidth=1.4)
 band_axis.plot(x_piece, evaluate(piece.lower, x_piece), color=ORANGE, linewidth=1.4)
-band_axis.text(0.68, evaluate(piece.upper, 0.68) + 0.02, r"$q_{\mathrm{up}}$", color=BLUE,
-               fontsize=10, ha="right", va="bottom")
-band_axis.text(2.1, evaluate(piece.lower, 2.1) - 0.05, r"$q_{\mathrm{lo}}$", color=ORANGE,
-               fontsize=10, va="top")
+band_axis.text(
+    0.68,
+    evaluate(piece.upper, 0.68) + 0.02,
+    r"$q_{\mathrm{up}}$",
+    color=BLUE,
+    fontsize=10,
+    ha="right",
+    va="bottom",
+)
+band_axis.text(
+    2.1,
+    evaluate(piece.lower, 2.1) - 0.05,
+    r"$q_{\mathrm{lo}}$",
+    color=ORANGE,
+    fontsize=10,
+    va="top",
+)
 band_axis.set_ylim(-0.35, 1.5)
 # the band is the error: tanh lies somewhere inside it, at most w from either quadratic
 mid = (a + b) / 2
 mid_lower, mid_upper = evaluate(piece.lower, mid), evaluate(piece.upper, mid)
-band_axis.annotate("", xy=(mid, mid_lower), xytext=(mid, mid_upper),
-                   arrowprops=dict(arrowstyle="<->", color=ERROR, linewidth=1.3,
-                                   shrinkA=0, shrinkB=0))
-band_axis.text(mid + 0.1, (np.tanh(mid) + mid_upper) / 2, "$w$", va="center", fontsize=11,
-               color=ERROR)
+band_axis.annotate(
+    "",
+    xy=(mid, mid_lower),
+    xytext=(mid, mid_upper),
+    arrowprops=dict(arrowstyle="<->", color=ERROR, linewidth=1.3, shrinkA=0, shrinkB=0),
+)
+band_axis.text(
+    mid + 0.1, (np.tanh(mid) + mid_upper) / 2, "$w$", va="center", fontsize=11, color=ERROR
+)
 inset = band_axis.inset_axes([0.5, 0.05, 0.46, 0.38])
 inset.set_xticks([])
 inset.set_yticks([])
@@ -136,8 +168,14 @@ for row, n_pieces in enumerate(steps):
     for s, p in enumerate(pieces):
         xs = np.linspace(p.a, p.b, 100)
         band = evaluate(p.upper, xs) - evaluate(p.lower, xs)
-        bisection_axis.fill_between(xs, base, base + scale * band, linewidth=0, alpha=0.6,
-                                    color=ORANGE if s == widest else BLUE)
+        bisection_axis.fill_between(
+            xs,
+            base,
+            base + scale * band,
+            linewidth=0,
+            alpha=0.6,
+            color=ORANGE if s == widest else BLUE,
+        )
         bisection_axis.plot([p.a] * 2, [base, base + 0.85], color=GRAY, linestyle=":", lw=0.8)
     bisection_axis.plot([3.0] * 2, [base, base + 0.85], color=GRAY, linestyle=":", lw=0.8)
     bisection_axis.plot([-3.0, 3.0], [base, base], color="black", linewidth=0.8)
@@ -146,12 +184,23 @@ for row, n_pieces in enumerate(steps):
     top = base + scale * peak.width
     centre = (peak.a + peak.b) / 2
     style = "<->" if row < 2 else "-"  # rows 3 and 4 are too short for arrowheads
-    bisection_axis.annotate("", xy=(centre, base), xytext=(centre, top),
-                            arrowprops=dict(arrowstyle=style, color=ERROR, linewidth=1.1,
-                                            mutation_scale=10, shrinkA=0, shrinkB=0))
+    bisection_axis.annotate(
+        "",
+        xy=(centre, base),
+        xytext=(centre, top),
+        arrowprops=dict(
+            arrowstyle=style, color=ERROR, linewidth=1.1, mutation_scale=10, shrinkA=0, shrinkB=0
+        ),
+    )
     if row == 0:
-        bisection_axis.text(centre + 0.12, base + scale * peak.width / 2, "$w$",
-                            va="center", fontsize=11, color=ERROR)
+        bisection_axis.text(
+            centre + 0.12,
+            base + scale * peak.width / 2,
+            "$w$",
+            va="center",
+            fontsize=11,
+            color=ERROR,
+        )
 bisection_axis.set_ylim(-0.1, 3.95)
 
 # flow: network -> 1 -> 2 -> 3

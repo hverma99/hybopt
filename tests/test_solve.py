@@ -16,7 +16,12 @@ TOLERANCE = 1e-5  # MILP feasibility and integrality tolerances allow small devi
 KINK = FeedForwardNet([[[1.0], [1.0]], [[2.0, -1.0]]], [[-1.0, 0.0], [0.0]], "relu", [-2.0], [3.0])
 # y1 = relu(x) and y2 = -relu(x) on [-2, 3]
 TWO_OUTPUTS = FeedForwardNet(
-    [[[1.0]], [[1.0], [-1.0]]], [[0.0], [0.0, 0.0]], "relu", [-2.0], [3.0], output_names=["y1", "y2"]
+    [[[1.0]], [[1.0], [-1.0]]],
+    [[0.0], [0.0, 0.0]],
+    "relu",
+    [-2.0],
+    [3.0],
+    output_names=["y1", "y2"],
 )
 
 

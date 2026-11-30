@@ -14,7 +14,13 @@ def reactor_frame(n=40, seed=0):
     T, tau = rng.uniform(300, 400, n), rng.uniform(1, 100, n)
     conversion = 1 - np.exp(-1e7 * np.exp(-6000 / T) * tau)
     return pd.DataFrame(
-        {"run": np.arange(n), "T": T, "tau": tau, "conversion": conversion, "duty": -100 * conversion}
+        {
+            "run": np.arange(n),
+            "T": T,
+            "tau": tau,
+            "conversion": conversion,
+            "duty": -100 * conversion,
+        }
     )
 
 
@@ -73,7 +79,9 @@ def test_as_arrays_rejects_mismatched_rows():
         as_arrays(np.zeros((5, 2)), np.zeros(4))
 
 
-@pytest.mark.parametrize("x, y", [(np.zeros((2, 2, 2)), np.zeros(2)), (np.zeros((3, 2)), np.zeros((3, 1, 1)))])
+@pytest.mark.parametrize(
+    "x, y", [(np.zeros((2, 2, 2)), np.zeros(2)), (np.zeros((3, 2)), np.zeros((3, 1, 1)))]
+)
 def test_as_arrays_rejects_3d_data(x, y):
     with pytest.raises(ValueError, match="must be 2-D"):
         as_arrays(x, y)
@@ -142,7 +150,9 @@ def test_input_box_lower_must_be_below_upper():
 
 def test_input_box_rejects_data_outside_the_bounds():
     x = np.array([[0.5, 15.0], [1.5, 35.0]])
-    with pytest.raises(ValueError, match=r"input 'b' has values in \[15, 35\], outside its bounds \[10, 30\]"):
+    with pytest.raises(
+        ValueError, match=r"input 'b' has values in \[15, 35\], outside its bounds \[10, 30\]"
+    ):
         input_box(x, (0, 10), (2, 30), ["a", "b"])
 
 
@@ -199,7 +209,9 @@ def test_inputs_and_outputs_need_different_names():
 
 def test_from_frame_selects_columns_in_the_given_order():
     frame = reactor_frame()
-    data = Dataset.from_frame(frame, inputs=["tau", "T"], outputs=["duty", "conversion"], name="reactor")
+    data = Dataset.from_frame(
+        frame, inputs=["tau", "T"], outputs=["duty", "conversion"], name="reactor"
+    )
     assert data.input_names == ["tau", "T"] and data.output_names == ["duty", "conversion"]
     assert np.array_equal(data.x, frame[["tau", "T"]].to_numpy())  # the "run" column is ignored
     assert data.name == "reactor"
@@ -241,7 +253,9 @@ def test_split_matches_split_indices():
 
 
 def test_subset_keeps_rows_names_and_box():
-    data = Dataset.from_frame(reactor_frame(200), ["T", "tau"], ["conversion", "duty"], [300, 1], [400, 100])
+    data = Dataset.from_frame(
+        reactor_frame(200), ["T", "tau"], ["conversion", "duty"], [300, 1], [400, 100]
+    )
     train = data.subset(data.split(SPLIT)["train"])
     assert train.n_samples == 140 and train.input_names == ["T", "tau"]
     assert train.output_names == ["conversion", "duty"] and train.name == data.name
@@ -258,4 +272,6 @@ def test_to_frame():
 
 def test_repr():
     data = Dataset.from_frame(reactor_frame(), ["T", "tau"], ["conversion"], name="reactor")
-    assert repr(data) == "Dataset('reactor': 40 samples, inputs ['T', 'tau'], outputs ['conversion'])"
+    assert (
+        repr(data) == "Dataset('reactor': 40 samples, inputs ['T', 'tau'], outputs ['conversion'])"
+    )

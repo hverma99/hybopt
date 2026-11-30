@@ -8,7 +8,11 @@ from hybopt.net import FeedForwardNet
 KINK = FeedForwardNet([[[1.0], [1.0]], [[2.0, -1.0]]], [[-1.0, 0.0], [0.0]], "relu", [-2.0], [3.0])
 # y = |x1 - x2| on [-5, 5]^2
 ABS_DIFF = FeedForwardNet(
-    [[[1.0, -1.0], [-1.0, 1.0]], [[1.0, 1.0]]], [[0.0, 0.0], [0.0]], "relu", [-5.0, -5.0], [5.0, 5.0]
+    [[[1.0, -1.0], [-1.0, 1.0]], [[1.0, 1.0]]],
+    [[0.0, 0.0], [0.0]],
+    "relu",
+    [-5.0, -5.0],
+    [5.0, 5.0],
 )
 
 
@@ -77,7 +81,9 @@ def test_rejects_wrong_number_of_variables():
     m.u = pyo.Var([0, 1])
     with pytest.raises(ValueError, match="inputs needs 1 variables, one per network input, got 2"):
         embed(KINK, "relu.bigm_ia", inputs=m.u)
-    with pytest.raises(ValueError, match="outputs needs 1 variables, one per network output, got 2"):
+    with pytest.raises(
+        ValueError, match="outputs needs 1 variables, one per network output, got 2"
+    ):
         embed(KINK, "relu.bigm_ia", outputs=[m.u[0], m.u[1]])
 
 

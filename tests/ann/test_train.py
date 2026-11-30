@@ -7,11 +7,11 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from hybopt.benchmarks import get_function, sample_function
 from hybopt.ann.data import DataModule
-from hybopt.data import Dataset
 from hybopt.ann.network import build_model, fold_normalization
 from hybopt.ann.train import TrainSettings, error_metrics, evaluate, train_network
+from hybopt.benchmarks import get_function, sample_function
+from hybopt.data import Dataset
 
 SPLIT = {"train": 0.7, "val": 0.15, "test": 0.15}
 METRIC_KEYS = {"rmse", "max_abs_err", "rel_rmse"}
@@ -60,7 +60,7 @@ def test_train_settings_defaults():
 
 
 def test_train_settings_from_config_dict():
-    s = TrainSettings(**{"lr": 1e-2, "batch_size": 32, "epochs": 5, "patience": 2})
+    s = TrainSettings(lr=1e-2, batch_size=32, epochs=5, patience=2)
     assert (s.lr, s.batch_size, s.epochs, s.patience) == (1e-2, 32, 5, 2)
 
 

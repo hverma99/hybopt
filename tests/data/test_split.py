@@ -3,7 +3,6 @@ import pytest
 
 from hybopt.data import SPLITS, split_fractions, split_indices
 
-
 # --- split_fractions ------------------------------------------------------------------
 
 
@@ -69,7 +68,14 @@ def test_split_fractions_rejects_other_shapes(split):
 
 @pytest.mark.parametrize(
     "split",
-    [(1.0, 0.0, 0.0), (0.0, 0.5, 0.5), (1.2, -0.1, -0.1), (0.7, "0.15", 0.15), (0.7, None, 0.3), (True, 0.0, 0.0)],
+    [
+        (1.0, 0.0, 0.0),
+        (0.0, 0.5, 0.5),
+        (1.2, -0.1, -0.1),
+        (0.7, "0.15", 0.15),
+        (0.7, None, 0.3),
+        (True, 0.0, 0.0),
+    ],
 )
 def test_split_fractions_must_be_strictly_between_zero_and_one(split):
     with pytest.raises(ValueError, match="between 0 and 1"):

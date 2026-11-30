@@ -450,25 +450,33 @@ def add_pq(
     )
     block.in_piece_lower = pyo.Constraint(
         hidden,
-        rule=lambda b, k, i: b.pre_activation[k, i]
-        >= sum(piece.a * b.z[k, i, s] for s, piece in enumerate(pieces[k, i])),
+        rule=lambda b, k, i: (
+            b.pre_activation[k, i]
+            >= sum(piece.a * b.z[k, i, s] for s, piece in enumerate(pieces[k, i]))
+        ),
     )
     block.in_piece_upper = pyo.Constraint(
         hidden,
-        rule=lambda b, k, i: b.pre_activation[k, i]
-        <= sum(piece.b * b.z[k, i, s] for s, piece in enumerate(pieces[k, i])),
+        rule=lambda b, k, i: (
+            b.pre_activation[k, i]
+            <= sum(piece.b * b.z[k, i, s] for s, piece in enumerate(pieces[k, i]))
+        ),
     )
     block.above_lower_quadratic = pyo.Constraint(
         block.pieces,
-        rule=lambda b, k, i, s: b.x[k, i]
-        >= quadratic(pieces[k, i][s].lower, b.pre_activation[k, i])
-        - big_ms[k, i, s][0] * (1 - b.z[k, i, s]),
+        rule=lambda b, k, i, s: (
+            b.x[k, i]
+            >= quadratic(pieces[k, i][s].lower, b.pre_activation[k, i])
+            - big_ms[k, i, s][0] * (1 - b.z[k, i, s])
+        ),
     )
     block.below_upper_quadratic = pyo.Constraint(
         block.pieces,
-        rule=lambda b, k, i, s: b.x[k, i]
-        <= quadratic(pieces[k, i][s].upper, b.pre_activation[k, i])
-        + big_ms[k, i, s][1] * (1 - b.z[k, i, s]),
+        rule=lambda b, k, i, s: (
+            b.x[k, i]
+            <= quadratic(pieces[k, i][s].upper, b.pre_activation[k, i])
+            + big_ms[k, i, s][1] * (1 - b.z[k, i, s])
+        ),
     )
 
 

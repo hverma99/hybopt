@@ -32,9 +32,7 @@ def split_fractions(split) -> dict:
         )
 
     for name, fraction in fractions.items():
-        is_number = isinstance(fraction, (int, float, np.number)) and not isinstance(
-            fraction, bool
-        )
+        is_number = isinstance(fraction, (int, float, np.number)) and not isinstance(fraction, bool)
         if not is_number or not 0 < fraction < 1:
             raise ValueError(
                 f"split fraction for {name!r} must be a number between 0 and 1, got {fraction!r}"
@@ -42,9 +40,7 @@ def split_fractions(split) -> dict:
 
     total = sum(fractions.values())
     if not math.isclose(total, 1.0, abs_tol=1e-9):
-        raise ValueError(
-            f"split fractions must sum to 1, got {total:g} from {fractions}"
-        )
+        raise ValueError(f"split fractions must sum to 1, got {total:g} from {fractions}")
 
     return {name: float(fraction) for name, fraction in fractions.items()}
 
@@ -64,22 +60,15 @@ def split_indices(n_samples: int, split, seed: int = 0) -> dict[str, np.ndarray]
     {"train": idx, "val": idx, "test": idx}
     """
     fractions = split_fractions(split)
-    with (
-        warnings.catch_warnings()
-    ):  # an empty split gets the clearer error below instead
-        warnings.filterwarnings(
-            "ignore", message="Length of split", category=UserWarning
-        )
+    with warnings.catch_warnings():  # an empty split gets the clearer error below instead
+        warnings.filterwarnings("ignore", message="Length of split", category=UserWarning)
         subsets = random_split(
             TensorDataset(torch.arange(n_samples)),
             [fractions[name] for name in SPLITS],
             generator=torch.Generator().manual_seed(seed),
         )
 
-    idx = {
-        name: np.array(subset.indices, dtype=int)
-        for name, subset in zip(SPLITS, subsets)
-    }
+    idx = {name: np.array(subset.indices, dtype=int) for name, subset in zip(SPLITS, subsets)}
     for name, rows in idx.items():
         if len(rows) < 2:
             raise ValueError(
