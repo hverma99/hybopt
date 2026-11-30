@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from benchmarks import get_function, sample_function, save_samples
+from hybopt.benchmarks import get_function, sample_function, save_samples
 
 log = logging.getLogger("generate_data")
 
