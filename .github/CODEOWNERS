@@ -1,0 +1,5 @@
+# Changes to the build, test and release infrastructure request a review from its maintainer.
+/.github/ @hverma99
+/noxfile.py @hverma99
+/pyproject.toml @hverma99
+/uv.lock @hverma99

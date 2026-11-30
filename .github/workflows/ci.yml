@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python-version: "3.14"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # tags for the version, origin/main for diff-cover
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Run the tests with coverage checks
+        run: uvx nox -s tests-${{ matrix.python-version }} --error-on-missing-interpreters
+      - name: Write the coverage reports to the job summary
+        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.python-version == '3.14' && hashFiles('coverage.xml') != '' }}
+        run: |
+          uvx --from "coverage>=7.10" coverage report --format=markdown --fail-under=0 >> "$GITHUB_STEP_SUMMARY"
+          uvx diff-cover coverage.xml --compare-branch=origin/main --branch-coverage --format markdown:diff-cover.md
+          cat diff-cover.md >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the version comes from the git tags
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Build, check and import the wheel
+        run: uvx nox -s build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  pass:
+    # The one check that branch protection requires, so matrix changes never need a settings change.
+    name: All checks passed
+    if: always()
+    needs: [tests, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: re-actors/alls-green@release/v1
+        with:
+          jobs: ${{ toJSON(needs) }}

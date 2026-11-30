@@ -47,7 +47,13 @@ def tests(session: nox.Session) -> None:
         session.run("pytest", *session.posargs)
         return
     session.run("pytest", "--cov", "--cov-report=term-missing", "--cov-report=xml")
-    session.run("diff-cover", "coverage.xml", "--compare-branch=origin/main", "--fail-under=100")
+    session.run(
+        "diff-cover",
+        "coverage.xml",
+        "--compare-branch=origin/main",
+        "--branch-coverage",
+        "--fail-under=100",
+    )
 
 
 @nox.session(reuse_venv=True)

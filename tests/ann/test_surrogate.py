@@ -228,9 +228,11 @@ def test_predict_matches_the_model():
     x, _ = synthetic(20, seed=2)
     with torch.no_grad():
         expected = s.model(torch.tensor(x, dtype=torch.float64)).numpy()
+        # BLAS may round a batch of one differently from the same row in a larger batch.
+        expected_row = s.model(torch.tensor(x[:1], dtype=torch.float64)).numpy()
     assert s.predict(x).shape == (20, 3)
     assert np.array_equal(s.predict(x), expected)
-    assert np.array_equal(s.predict(x[0]), expected[:1])  # one sample as a 1-D row
+    assert np.array_equal(s.predict(x[0]), expected_row)  # one sample as a 1-D row
     assert np.array_equal(s.predict(x.tolist()), expected)
 
 
