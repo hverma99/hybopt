@@ -6,7 +6,10 @@ All notable changes to hybopt are documented here. The format follows
 
 ## [Unreleased]
 
-The first release, 0.1.0.
+## [0.1.0] - 2026-11-30
+
+The first release. It needs Python 3.11 or newer; Gurobi support is the optional extra
+`hybopt[gurobi]`, and HiGHS comes with every install.
 
 ### Added
 
@@ -26,9 +29,5 @@ The first release, 0.1.0.
 - Scripts to generate the benchmark data and train the benchmark networks, and the trained networks
   in `outputs/`.
 
-### Changed
-
-- The benchmark problems moved from the top-level package `benchmarks` to `hybopt.benchmarks`.
-- `gurobipy` is now the optional extra `hybopt[gurobi]`.
-- Python 3.11 or newer is required.
-- The version comes from git tags (hatchling with hatch-vcs).
+[Unreleased]: https://github.com/hverma99/hybopt/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/hverma99/hybopt/releases/tag/v0.1.0
