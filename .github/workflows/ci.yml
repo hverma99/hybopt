@@ -15,6 +15,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run every prek hook on all files
+        uses: j178/prek-action@v3.1.2
+
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
@@ -60,7 +68,7 @@ jobs:
     # The one check that branch protection requires, so matrix changes never need a settings change.
     name: All checks passed
     if: always()
-    needs: [tests, build]
+    needs: [lint, tests, build]
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@release/v1
