@@ -110,7 +110,15 @@ def test_csv_mode_defaults_to_the_data_range(tmp_path, train_config, reactor_csv
 
 def test_csv_mode_bounds_must_cover_every_input(tmp_path, train_config, reactor_csv):
     config = data_config(tmp_path, reactor_csv, bounds={"T": [300, 400]})
-    result = run("scripts/train.py", train_config, "--data", config, "--output-root", tmp_path / "o", check=False)
+    result = run(
+        "scripts/train.py",
+        train_config,
+        "--data",
+        config,
+        "--output-root",
+        tmp_path / "o",
+        check=False,
+    )
     assert result.returncode != 0 and "bounds must list every input" in result.stderr
 
 
@@ -122,17 +130,30 @@ def test_csv_mode_needs_the_required_keys(tmp_path, train_config):
 
 def test_functions_cannot_be_combined_with_data(tmp_path, train_config, reactor_csv):
     config = data_config(tmp_path, reactor_csv)
-    result = run("scripts/train.py", train_config, "--data", config, "--functions", "peaks", check=False)
+    result = run(
+        "scripts/train.py", train_config, "--data", config, "--functions", "peaks", check=False
+    )
     assert result.returncode != 0 and "--functions only applies" in result.stderr
 
 
 def test_parallel_jobs_give_identical_models(tmp_path, train_config, reactor_csv):
     config = data_config(tmp_path, reactor_csv)
     for jobs in (1, 2):
-        run("scripts/train.py", train_config, "--data", config, "--output-root", tmp_path / f"j{jobs}", "--jobs", jobs)
+        run(
+            "scripts/train.py",
+            train_config,
+            "--data",
+            config,
+            "--output-root",
+            tmp_path / f"j{jobs}",
+            "--jobs",
+            jobs,
+        )
     one, two = (pd.read_csv(tmp_path / f"j{j}" / "models" / "summary_relu.csv") for j in (1, 2))
     assert one.drop(columns="train_seconds").equals(two.drop(columns="train_seconds"))
     for name in one["model"]:
         a = ANNSurrogate.load(tmp_path / "j1" / "models" / name)
         b = ANNSurrogate.load(tmp_path / "j2" / "models" / name)
-        assert np.array_equal(a.predict(np.array([[350.0, 50.0]])), b.predict(np.array([[350.0, 50.0]])))
+        assert np.array_equal(
+            a.predict(np.array([[350.0, 50.0]])), b.predict(np.array([[350.0, 50.0]]))
+        )

@@ -55,9 +55,7 @@ def test_lhs_stratifies_each_axis(name):
     fn = get_function(name)
     n = 100
     x, _ = sample_function(fn, n, seed=0)
-    unit = (x - np.array(fn.lower_bound)) / (
-        np.array(fn.upper_bound) - np.array(fn.lower_bound)
-    )
+    unit = (x - np.array(fn.lower_bound)) / (np.array(fn.upper_bound) - np.array(fn.lower_bound))
     for axis in range(len(fn.lower_bound)):
         assert sorted(np.floor(unit[:, axis] * n).astype(int)) == list(range(n))
 

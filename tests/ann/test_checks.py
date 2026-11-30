@@ -3,7 +3,6 @@ import pytest
 
 from hybopt.ann.checks import positive_int
 
-
 # --- positive_int ---------------------------------------------------------------------
 
 

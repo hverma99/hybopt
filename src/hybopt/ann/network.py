@@ -22,9 +22,7 @@ def check_activation(activation) -> str:
     Return ``activation`` if it is a supported activation ("relu" or "tanh").
     """
     if not isinstance(activation, str) or activation not in ACTIVATIONS:
-        raise ValueError(
-            f"activation must be one of {sorted(ACTIVATIONS)}, got {activation!r}"
-        )
+        raise ValueError(f"activation must be one of {sorted(ACTIVATIONS)}, got {activation!r}")
     return activation
 
 

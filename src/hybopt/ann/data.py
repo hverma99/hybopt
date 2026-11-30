@@ -28,9 +28,7 @@ class DataModule:
 
     def __init__(self, data: Dataset, batch_size: int, split, random_state: int = 0):
         if not isinstance(data, Dataset):
-            raise ValueError(
-                f"data must be a hybopt.data.Dataset, got {type(data).__name__}"
-            )
+            raise ValueError(f"data must be a hybopt.data.Dataset, got {type(data).__name__}")
         self.data = data
         self.x, self.y = data.x, data.y
         self.input_names, self.output_names = data.input_names, data.output_names
@@ -60,7 +58,9 @@ class DataModule:
     def n_outputs(self) -> int:
         return self.y.shape[1]
 
-    def labeled_data_loader(self, shuffle_seed: int = 0) -> tuple[
+    def labeled_data_loader(
+        self, shuffle_seed: int = 0
+    ) -> tuple[
         torch.utils.data.DataLoader,
         torch.utils.data.DataLoader,
         torch.utils.data.DataLoader,
@@ -81,19 +81,13 @@ class DataModule:
         def make_loader(name: str, shuffle: bool):
             x = self.x[self.idx[name]]
             y = self.y[self.idx[name]]
-            X_t = torch.tensor(
-                (x - norm["x_shift"]) / norm["x_scale"], dtype=torch.float32
-            )
-            Y_t = torch.tensor(
-                (y - norm["y_shift"]) / norm["y_scale"], dtype=torch.float32
-            )
+            X_t = torch.tensor((x - norm["x_shift"]) / norm["x_scale"], dtype=torch.float32)
+            Y_t = torch.tensor((y - norm["y_shift"]) / norm["y_scale"], dtype=torch.float32)
             return DataLoader(
                 dataset=TensorDataset(X_t, Y_t),
                 batch_size=self.batch_size,
                 shuffle=shuffle,
-                generator=(
-                    torch.Generator().manual_seed(shuffle_seed) if shuffle else None
-                ),
+                generator=(torch.Generator().manual_seed(shuffle_seed) if shuffle else None),
             )
 
         train_loader = make_loader("train", shuffle=True)

@@ -5,15 +5,14 @@ Every function takes an array of shape (n_samples, dim) and returns shape (n_sam
 To add a function, define it below and add a ``TestFunction`` entry to ``FUNCTIONS``.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 import numpy as np
 
 
 @dataclass(frozen=True)
 class TestFunction:
-
     __test__ = False
 
     name: str
@@ -107,6 +106,4 @@ def get_function(name: str) -> TestFunction:
     try:
         return FUNCTIONS[name]
     except KeyError:
-        raise KeyError(
-            f"unknown function {name!r}; available: {sorted(FUNCTIONS)}"
-        ) from None
+        raise KeyError(f"unknown function {name!r}; available: {sorted(FUNCTIONS)}") from None

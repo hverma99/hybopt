@@ -56,6 +56,7 @@ test = [
     "pytest-cov>=6",
     "coverage>=7.10",  # patch = ["subprocess"] measures the scripts run by the tests
     "diff-cover>=9",
+    "matplotlib>=3.10.9",  # tests/docs runs the figure scripts
 ]
 docs = [
     "furo>=2025.12.19",
@@ -101,7 +102,7 @@ explicit = true
 minversion = "8.0"
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
-log_cli_level = "info"
+log_cli_level = "INFO"
 testpaths = ["tests"]
 
 [tool.coverage.run]
@@ -113,8 +114,30 @@ patch = ["subprocess"]
 relative_files = true
 
 [tool.coverage.report]
-fail_under = 87  # measured 87.94%; raise it as tests are added (target 100), never lower it
+fail_under = 98  # measured 98.49%; raise it as tests are added (target 100), never lower it
 show_missing = true
 skip_covered = true
 # A script's `if __name__ == "__main__":` is never false when it runs as a script.
 partial_also = ['if __name__ == .__main__.:']
+
+[tool.ruff]
+line-length = 100  # the width the code already uses
+
+[tool.ruff.lint]
+# The course's rule set (se-for-sci.github.io/precommit), minus rules added later as the code allows.
+extend-select = ["B", "C4", "EXE", "I", "ICN", "ISC", "NPY", "PGH", "PIE", "PT", "RUF", "UP", "YTT"]
+ignore = [
+    # the team's style
+    "B905",    # zip() without strict=
+    "E741",    # l and u for lower and upper bounds, as in the papers
+    "PT006",   # parametrize names as one string, "a, b"
+    "PT018",   # assert a and b
+    # to fix by hand, module by module, then remove from this list
+    "C408",    # dict() calls
+    "PLW1510",  # subprocess.run without check=
+    "PT011",   # pytest.raises(ValueError) without match
+    "RUF007",  # zip(x, x[1:]) instead of itertools.pairwise
+    "RUF043",  # regex metacharacters in pytest.raises(match=...)
+    "RUF059",  # unused unpacked variable
+    "TRY004",  # ValueError for a wrong type (TypeError would change what callers catch)
+]

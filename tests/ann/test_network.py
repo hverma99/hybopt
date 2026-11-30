@@ -321,7 +321,12 @@ def test_folded_model_survives_save_and_load(tmp_path):
 
 
 def test_save_load_with_several_inputs_and_outputs(tmp_path):
-    norm = {"x_shift": [350.0, 0.5, 0.0], "x_scale": [50.0, 0.5, 1.0], "y_shift": [0.4, 1e3], "y_scale": [0.2, 50.0]}
+    norm = {
+        "x_shift": [350.0, 0.5, 0.0],
+        "x_scale": [50.0, 0.5, 1.0],
+        "y_shift": [0.4, 1e3],
+        "y_scale": [0.2, 50.0],
+    }
     raw_model = fold_normalization(build_model(3, [7, 7], 2, "tanh", seed=0), norm)
     save_model(raw_model, "tanh", tmp_path / "m", meta={})
     loaded, meta = load_model(tmp_path / "m")

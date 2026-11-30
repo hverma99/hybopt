@@ -137,7 +137,9 @@ def test_degenerate_interval_is_padded():
     assert piece.a < 0.3 < piece.b
 
 
-@pytest.mark.parametrize("tol, max_pieces", [(0.0, 12), (-1.0, 12), (0.02, 0), (0.02, -2.5), (0.02, 2.5)])
+@pytest.mark.parametrize(
+    "tol, max_pieces", [(0.0, 12), (-1.0, 12), (0.02, 0), (0.02, -2.5), (0.02, 2.5)]
+)
 def test_rejects_bad_options(tol, max_pieces):
     with pytest.raises(ValueError):
         tanh_pieces(-1.0, 1.0, tol, max_pieces)

@@ -1,0 +1,5 @@
+# Commits that only reformat code, which `git blame` skips. GitHub reads this file by itself;
+# locally, run once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: apply prek to all files (ruff format and safe fixes)
+b206eadc83a1de1e2d289509d2930df7d627a6f6

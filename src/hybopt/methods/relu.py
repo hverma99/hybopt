@@ -68,8 +68,7 @@ def add_bigm(block: pyo.Block, net: FeedForwardNet, bounds) -> None:
     )
     block.below_if_active = pyo.Constraint(
         unstable,
-        rule=lambda b, k, i: b.x[k, i]
-        <= b.pre_activation[k, i] - lower[k, i] * (1 - b.z[k, i]),
+        rule=lambda b, k, i: b.x[k, i] <= b.pre_activation[k, i] - lower[k, i] * (1 - b.z[k, i]),
     )
     block.zero_if_inactive = pyo.Constraint(
         unstable, rule=lambda b, k, i: b.x[k, i] <= upper[k, i] * b.z[k, i]

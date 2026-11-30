@@ -24,8 +24,8 @@ import torch
 import yaml
 from joblib import Parallel, delayed
 
-from hybopt.benchmarks import get_function, load_samples
 from hybopt.ann import TrainSettings, fit_ann
+from hybopt.benchmarks import get_function, load_samples
 from hybopt.data import Dataset
 
 log = logging.getLogger("train")
@@ -35,9 +35,7 @@ def model_name(data: str, activation: str, depth: int, width: int, seed: int) ->
     return f"{data}__{activation}__h{depth}x{width}__t{seed}"
 
 
-def benchmark_sources(
-    functions: list[str], data_seed: int, output_root: Path
-) -> list[dict]:
+def benchmark_sources(functions: list[str], data_seed: int, output_root: Path) -> list[dict]:
     """
     The sampled benchmark functions, each with the split recorded in its dataset's meta.json.
     """
@@ -70,9 +68,7 @@ def csv_source(config_path: Path) -> dict:
     split and optionally bounds (for every input), split_seed and name.
     """
     cfg = yaml.safe_load(config_path.read_text())
-    if missing := [
-        key for key in ("csv", "inputs", "outputs", "split") if key not in cfg
-    ]:
+    if missing := [key for key in ("csv", "inputs", "outputs", "split") if key not in cfg]:
         raise SystemExit(f"{config_path} is missing {missing}")
 
     lower = upper = None
@@ -136,9 +132,7 @@ def write_summary(models_dir: Path, activation: str) -> Path:
     return path
 
 
-def train_one(
-    data, split, split_seed, model_cfg, settings, out_dir, meta, overwrite
-) -> dict:
+def train_one(data, split, split_seed, model_cfg, settings, out_dir, meta, overwrite) -> dict:
     """
     Fit and save one network; runs in a worker process when --jobs > 1.
     """
@@ -164,9 +158,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument(
-        "config", type=Path, help="training config, e.g. configs/relu.yaml"
-    )
+    parser.add_argument("config", type=Path, help="training config, e.g. configs/relu.yaml")
     parser.add_argument(
         "--data",
         type=Path,
@@ -198,9 +190,7 @@ def main() -> None:
 
     if args.data is not None:
         if args.functions:
-            raise SystemExit(
-                "--functions only applies to the benchmark functions, not to --data"
-            )
+            raise SystemExit("--functions only applies to the benchmark functions, not to --data")
         sources = [csv_source(args.data)]
         log_suffix = f"_{sources[0]['data'].name}"
     else:
@@ -225,12 +215,8 @@ def main() -> None:
     # Collect the networks still to train; finished ones are skipped
     tasks = []
     for source in sources:
-        for depth, width, seed in product(
-            cfg["hidden_layers"], cfg["widths"], cfg["seeds"]
-        ):
-            out_dir = models_dir / model_name(
-                source["data"].name, activation, depth, width, seed
-            )
+        for depth, width, seed in product(cfg["hidden_layers"], cfg["widths"], cfg["seeds"]):
+            out_dir = models_dir / model_name(source["data"].name, activation, depth, width, seed)
             model_cfg = {
                 **source["config"],
                 "activation": activation,

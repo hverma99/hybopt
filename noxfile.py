@@ -9,7 +9,7 @@ import nox
 
 nox.needs_version = ">=2025.2.9"
 nox.options.default_venv_backend = "uv|virtualenv"
-nox.options.sessions = ["tests"]
+nox.options.sessions = ["lint", "tests"]
 
 PROJECT = nox.project.load_toml("pyproject.toml")
 PYTHONS = nox.project.python_versions(PROJECT)
@@ -29,6 +29,13 @@ def install_with_cpu_torch(session: nox.Session, *args: str) -> None:
     """Install torch from the CPU index first, so the CUDA build is never downloaded, then `args`."""
     session.install("torch", "--index-url", TORCH_CPU)
     session.install(*args)
+
+
+@nox.session
+def lint(session: nox.Session) -> None:
+    """Run every prek hook on all files (developers usually run `prek -a` directly)."""
+    session.install("prek")
+    session.run("prek", "run", "--all-files", "--show-diff-on-failure", *session.posargs)
 
 
 @nox.session(python=PYTHONS)

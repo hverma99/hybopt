@@ -9,8 +9,8 @@ import pytest
 import torch
 from torch.utils.data import DataLoader, RandomSampler, SequentialSampler
 
-from hybopt.benchmarks import get_function, sample_function
 from hybopt.ann.data import DataModule
+from hybopt.benchmarks import get_function, sample_function
 from hybopt.data import Dataset
 
 SPLIT = {"train": 0.7, "val": 0.15, "test": 0.15}
@@ -20,7 +20,9 @@ SPLITS = ("train", "val", "test")
 def make_dm(n=1000, batch_size=64, random_state=0, name="peaks"):
     fn = get_function(name)
     x, y = sample_function(fn, n, seed=0)
-    return DataModule(Dataset(x, y, fn.lower_bound, fn.upper_bound), batch_size, SPLIT, random_state)
+    return DataModule(
+        Dataset(x, y, fn.lower_bound, fn.upper_bound), batch_size, SPLIT, random_state
+    )
 
 
 def multi_output_data(n=600, seed=0):
@@ -91,7 +93,11 @@ def test_fractions_must_sum_to_one():
     fn = get_function("peaks")
     x, y = sample_function(fn, 100, seed=0)
     with pytest.raises(ValueError, match="must sum to 1"):
-        DataModule(Dataset(x, y, fn.lower_bound, fn.upper_bound), 32, {"train": 0.5, "val": 0.3, "test": 0.1})
+        DataModule(
+            Dataset(x, y, fn.lower_bound, fn.upper_bound),
+            32,
+            {"train": 0.5, "val": 0.3, "test": 0.1},
+        )
 
 
 def test_missing_split_key():
@@ -134,7 +140,13 @@ def test_data_is_stored_as_2d_arrays():
 
 def test_several_outputs_and_names():
     x, y = multi_output_data()
-    dm = DataModule(Dataset(pd.DataFrame(x, columns=["a", "T", "c"]), pd.DataFrame(y, columns=["conv", "duty"])), 32, SPLIT)
+    dm = DataModule(
+        Dataset(
+            pd.DataFrame(x, columns=["a", "T", "c"]), pd.DataFrame(y, columns=["conv", "duty"])
+        ),
+        32,
+        SPLIT,
+    )
     assert dm.n_inputs == 3 and dm.n_outputs == 2
     assert dm.input_names == ["a", "T", "c"] and dm.output_names == ["conv", "duty"]
 
@@ -299,7 +311,12 @@ def test_loaders_shuffling():
 
 def test_building_loaders_does_not_change_the_data_module():
     dm = make_dm()
-    before = (dm.x.copy(), dm.y.copy(), dict(dm.normalization), {k: v.copy() for k, v in dm.idx.items()})
+    before = (
+        dm.x.copy(),
+        dm.y.copy(),
+        dict(dm.normalization),
+        {k: v.copy() for k, v in dm.idx.items()},
+    )
     dm.labeled_data_loader(shuffle_seed=0)
     dm.labeled_data_loader(shuffle_seed=1)
     assert np.array_equal(dm.x, before[0]) and np.array_equal(dm.y, before[1])

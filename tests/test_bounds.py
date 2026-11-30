@@ -107,11 +107,14 @@ def test_bounds_contain_pre_activations_of_saved_networks(folder):
 
 
 # y = relu(x) + relu(-x) on [-1, 1]: interval arithmetic gives y <= 2, the LP relaxation y <= 1
-ABSOLUTE_VALUE = FeedForwardNet([[[1.0], [-1.0]], [[1.0, 1.0]]], [[0.0, 0.0], [0.0]], "relu", [-1.0], [1.0])
+ABSOLUTE_VALUE = FeedForwardNet(
+    [[[1.0], [-1.0]], [[1.0, 1.0]]], [[0.0, 0.0], [0.0]], "relu", [-1.0], [1.0]
+)
 RELU_SAVED_NETWORKS = [
     folder
     for folder in SAVED_NETWORKS
-    if folder.parts[-3] == "relu" and folder.name.split("__")[2] in ("h1x10", "h2x10", "h2x20", "h3x10")
+    if folder.parts[-3] == "relu"
+    and folder.name.split("__")[2] in ("h1x10", "h2x10", "h2x20", "h3x10")
 ]
 
 
