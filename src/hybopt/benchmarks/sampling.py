@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 
-from benchmarks.functions import TestFunction
+from hybopt.benchmarks.functions import TestFunction
 from hybopt.data import Dataset
 
 
