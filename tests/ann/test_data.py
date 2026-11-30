@@ -9,7 +9,7 @@ import pytest
 import torch
 from torch.utils.data import DataLoader, RandomSampler, SequentialSampler
 
-from benchmarks import get_function, sample_function
+from hybopt.benchmarks import get_function, sample_function
 from hybopt.ann.data import DataModule
 from hybopt.data import Dataset
 

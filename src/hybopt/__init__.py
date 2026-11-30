@@ -1,3 +1,5 @@
 """hybopt: embed trained neural networks in optimization models."""
 
-__version__ = "0.1.0"
+from hybopt._version import __version__
+
+__all__ = ["__version__"]

@@ -3,8 +3,8 @@ Benchmark problems shared by every surrogate type: the analytical test functions
 Himmelblau) with their domains and known minima, their sampling, and CSV files of the samples.
 """
 
-from benchmarks.functions import FUNCTIONS, TestFunction, get_function
-from benchmarks.sampling import (
+from hybopt.benchmarks.functions import FUNCTIONS, TestFunction, get_function
+from hybopt.benchmarks.sampling import (
     load_samples,
     sample_dataset,
     sample_function,
