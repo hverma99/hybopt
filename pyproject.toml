@@ -1,18 +1,34 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
 
 [project]
 name = "hybopt"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Embed trained ReLU and tanh neural networks in optimization models and benchmark solution methods."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Brooke Soobrian" },
     { name = "Harshit Verma" },
     { name = "Zhe Li" },
     { name = "Kouroche Bouchiat" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.15",
@@ -22,22 +38,64 @@ dependencies = [
     "pyyaml>=6.0",
     "pyomo>=6.10",
     "highspy>=1.10",
-    "gurobipy~=13.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+# hybopt reaches Gurobi only through Pyomo solver names, so the commercial solver stays optional.
+gurobi = ["gurobipy~=13.0"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+[project.urls]
+Homepage = "https://github.com/hverma99/hybopt"
+Documentation = "https://hverma99.github.io/hybopt/"
+Changelog = "https://github.com/hverma99/hybopt/blob/main/CHANGELOG.md"
+Issues = "https://github.com/hverma99/hybopt/issues"
 
 [dependency-groups]
+test = [
+    "pytest>=8",
+    "pytest-cov>=6",
+    "coverage>=7.10",  # patch = ["subprocess"] measures the scripts run by the tests
+    "diff-cover>=9",
+]
 docs = [
     "furo>=2025.12.19",
     "matplotlib>=3.10.9",
     "myst-parser>=4.0.1",
     "sphinx>=8.1.3",
 ]
+dev = [
+    { include-group = "test" },
+    { include-group = "docs" },
+]
+
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "0.0.0"
+# Only release tags (v1.2.3) set the version; older tags such as proposal-oct2 are ignored.
+raw-options = { git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*"] }
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/hybopt/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hybopt"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "scripts", "configs", "docs", "CHANGELOG.md"]
+exclude = ["docs/proposal.tex"]
+
+[tool.uv]
+# Rebuild the installed version after a commit or a new tag.
+cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+# CPU wheels only: the CUDA build adds gigabytes of nvidia-* packages that hybopt does not use.
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
