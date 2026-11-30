@@ -37,7 +37,8 @@ def test_surrogate_to_optimum():
 
 def test_readme_code_runs():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    blocks = re.findall(r"```python\n(.*?)```", readme, re.S)
+    blocks = re.findall(r"```python\n(.*?)```", readme, re.DOTALL)
     assert blocks, "README.md has no python code block"
     for block in blocks:
-        exec(compile(block, "README.md", "exec"), {})
+        # running the README's own code is what this test is for
+        exec(compile(block, "README.md", "exec"), {})  # noqa: S102
