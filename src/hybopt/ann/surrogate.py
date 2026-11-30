@@ -8,7 +8,7 @@ Typical use, with any labeled data (arrays or DataFrames) or a ``hybopt.data.Dat
     ann.metrics["test"]["rel_rmse"]          # errors on the train/val/test splits
     ann.save(Path("outputs/models/my_model"))  # model.pt + meta.json + history.csv
 
-The benchmark functions (package ``benchmarks``) are just one data source:
+The benchmark functions (``hybopt.benchmarks``) are just one data source:
 
     data = sample_dataset(get_function("peaks"), 10000, seed=0)   # input box = the function's domain
     fit_ann(data, split=(0.7, 0.15, 0.15), activation="relu", depth=2, width=20)

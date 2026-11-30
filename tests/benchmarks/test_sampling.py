@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
 
-from benchmarks import FUNCTIONS, get_function, load_samples, sample_dataset, sample_function, save_samples
+from hybopt.benchmarks import (
+    FUNCTIONS,
+    get_function,
+    load_samples,
+    sample_dataset,
+    sample_function,
+    save_samples,
+)
 from hybopt.data import Dataset
 
 

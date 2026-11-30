@@ -24,7 +24,7 @@ import torch
 import yaml
 from joblib import Parallel, delayed
 
-from benchmarks import get_function, load_samples
+from hybopt.benchmarks import get_function, load_samples
 from hybopt.ann import TrainSettings, fit_ann
 from hybopt.data import Dataset
 

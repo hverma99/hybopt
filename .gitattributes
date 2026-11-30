@@ -1,0 +1,2 @@
+# Lets hatch-vcs read the version from a GitHub source archive (no .git directory).
+.git_archival.txt export-subst
