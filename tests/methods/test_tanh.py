@@ -187,7 +187,7 @@ def test_true_values_are_feasible(widths):
 
 def test_model_structure():
     net = random_net([4, 3])
-    m = build(net, tol=0.01)
+    m = build(net, tol=0.01, max_pieces=40)
     n_pieces = {n: len(p) for n, p in m.nn.tanh_pieces.items()}
     assert sorted(n_pieces) == [(1, i) for i in range(4)] + [(2, i) for i in range(3)]
     assert len(m.nn.z) == len(m.nn.above_lower_quadratic) == sum(n_pieces.values())
@@ -197,6 +197,18 @@ def test_model_structure():
     lower, upper = interval_bounds(net)[0]
     assert [m.nn.pre_activation[1, i].bounds for i in range(4)] == list(zip(lower, upper))
     assert m.nn.x[1, 0].bounds == (np.tanh(lower[0]), np.tanh(upper[0]))
+
+
+def test_records_the_widest_band():
+    m = build(random_net([4, 3]), tol=0.01, max_pieces=200)
+    widths = [p.width for pieces in m.nn.tanh_pieces.values() for p in pieces]
+    assert m.nn.max_band_width == max(widths) <= 0.01
+
+
+def test_warns_when_max_pieces_stops_before_tol():
+    with pytest.warns(UserWarning, match=r"max_pieces=2 stops the bisection before tol=0\.0001"):
+        m = build(random_net([4]), tol=1e-4, max_pieces=2)
+    assert m.nn.max_band_width > 1e-4
 
 
 def solve_at(net: FeedForwardNet, x: np.ndarray, sense) -> float:
@@ -210,6 +222,7 @@ def solve_at(net: FeedForwardNet, x: np.ndarray, sense) -> float:
     return pyo.value(m.objective)
 
 
+@pytest.mark.gurobi
 @pytest.mark.parametrize("widths", [[4], [3, 3]])
 def test_relaxation_brackets_the_network(widths):
     net = random_net(widths, seed=1)
@@ -225,6 +238,9 @@ def grid_minimum(net: FeedForwardNet, n_per_input: int = 301) -> float:
     return net.predict(grid).min()
 
 
+@pytest.mark.gurobi
+# with the defaults the saved network's wide bounds hit max_pieces; the bound must stay valid
+@pytest.mark.filterwarnings("ignore:tanh.pq:UserWarning")
 @pytest.mark.parametrize(
     "net",
     [
@@ -242,6 +258,7 @@ def test_bound_is_valid(net):
     assert true_minimum <= net.predict(solution.x)[0, 0] + TOLERANCE
 
 
+@pytest.mark.gurobi
 def test_bound_tightens_with_the_tolerance():
     net = random_net([5, 4], seed=3)  # small, so that 40 pieces per neuron fit Gurobi's size limit
     bounds = [

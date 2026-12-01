@@ -12,6 +12,16 @@ All notable changes to hybopt are documented here. The format follows
   as tests, the methods, a contributing guide and the changelog.
 - `relu.bigm_scaled_obbt`: big-M with LP-based bound tightening on the a-posteriori scaled network.
 
+### Changed
+
+- `tanh.pq` warns when `max_pieces` stops the bisection before `tol` is met, which the defaults do
+  on most trained networks, and records the widest band in `block.max_band_width`.
+
+### Fixed
+
+- `Dataset.from_csv`, `load_samples` and `ANNSurrogate.load` no longer pass pandas'
+  `float_precision`, deprecated in pandas 3; float columns are still read back exactly.
+
 ## [0.1.0] - 2026-11-30
 
 The first release. It needs Python 3.11 or newer; Gurobi support is the optional extra

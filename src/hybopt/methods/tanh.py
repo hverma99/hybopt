@@ -254,6 +254,7 @@ All of this is exact arithmetic. In floating point, the enclosure holds up to ro
 (:math:`\sim 10^{-16}`), well below the solver's feasibility tolerance.
 """
 
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -401,7 +402,10 @@ def add_pq(
     above_lower_quadratic[k, i, s]   : :math:`x \ge q_{\mathrm{lo}, s}(\text{pre}) - M (1 - z)`.
     below_upper_quadratic[k, i, s]   : :math:`x \le q_{\mathrm{up}, s}(\text{pre}) + M (1 - z)`.
 
-    block.tanh_pieces maps each hidden neuron (k, i) to its list of ``Piece``.
+    block.tanh_pieces maps each hidden neuron (k, i) to its list of ``Piece``, and
+    block.max_band_width is the widest band of any piece: the enclosure error the relaxation
+    actually guarantees. It exceeds ``tol`` when ``max_pieces`` stops the bisection first, which
+    raises a ``UserWarning``.
     """
     sizes = net.layer_sizes
     n_hidden = len(sizes) - 2
@@ -409,6 +413,13 @@ def add_pq(
     lower = {(k, i): float(bounds[k - 1][0][i]) for k, i in hidden}
     upper = {(k, i): float(bounds[k - 1][1][i]) for k, i in hidden}
     pieces = {n: tanh_pieces(lower[n], upper[n], tol, max_pieces) for n in hidden}
+    max_band_width = max(piece.width for neuron in pieces.values() for piece in neuron)
+    if max_band_width > tol:
+        warnings.warn(
+            f"tanh.pq: max_pieces={max_pieces} stops the bisection before tol={tol}; the widest "
+            f"band is {max_band_width:.3g}",
+            stacklevel=2,
+        )
     # big-Ms over the interval the pieces cover (padded if degenerate), which contains [L, U]
     big_ms = {
         (*n, s): big_m(piece, pieces[n][0].a, pieces[n][-1].b)
@@ -427,6 +438,7 @@ def add_pq(
 
     output_lower, output_upper = bounds[-1]
     block.tanh_pieces = pieces
+    block.max_band_width = max_band_width
     block.x = pyo.Var(
         [(k, i) for k in range(n_hidden + 1) for i in range(sizes[k])], bounds=x_bounds
     )
@@ -486,6 +498,7 @@ def pq(block: pyo.Block, net: FeedForwardNet, tol: float = 0.02, max_pieces: int
     ``gurobi_direct``; the dual bound bounds the true optimum (see the module docstring).
 
     tol        : Largest band width per neuron; smaller is tighter but needs more binaries.
-    max_pieces : Most pieces (binaries) per neuron.
+    max_pieces : Most pieces (binaries) per neuron. On wide pre-activation bounds it can stop the
+                 bisection before ``tol`` is met; ``add_pq`` then warns.
     """
     add_pq(block, net, interval_bounds(net), tol, max_pieces)
