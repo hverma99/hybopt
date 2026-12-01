@@ -16,6 +16,8 @@ import yaml
 
 from hybopt.net import FeedForwardNet
 
+pytestmark = pytest.mark.gurobi  # scripts/benchmark.py imports gurobipy and solves with Gurobi
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "benchmark.py"
 NETWORKS = ["peaks__relu__h1x10__t0", "himmelblau__relu__h1x10__t0"]
@@ -55,6 +57,7 @@ def config_path(tmp_path) -> Path:
     return path
 
 
+@pytest.mark.slow
 def test_records_one_row_per_network_method_and_seed(config_path, tmp_path):
     output = tmp_path / "study"
     run(config_path, output, "--networks", *NETWORKS)
@@ -75,6 +78,7 @@ def test_records_one_row_per_network_method_and_seed(config_path, tmp_path):
     assert ".princeton.edu" not in protocol["machine"]  # no host name
 
 
+@pytest.mark.slow
 def test_rerun_skips_finished_runs(config_path, tmp_path):
     output = tmp_path / "study"
     run(config_path, output, "--networks", NETWORKS[0])
@@ -85,6 +89,7 @@ def test_rerun_skips_finished_runs(config_path, tmp_path):
     assert len(pd.read_csv(output / "results.csv")) == 8
 
 
+@pytest.mark.slow
 def test_changed_settings_are_refused(config_path, tmp_path):
     output = tmp_path / "study"
     run(config_path, output, "--networks", NETWORKS[0])
@@ -96,6 +101,7 @@ def test_changed_settings_are_refused(config_path, tmp_path):
     assert json.loads((output / "protocol.json").read_text())["settings"]["time_limit"] == 30
 
 
+@pytest.mark.slow
 def test_unknown_network(config_path, tmp_path):
     result = run(config_path, tmp_path / "study", "--networks", "no_such_net", check=False)
     assert result.returncode != 0 and "networks not found" in result.stderr
@@ -128,6 +134,7 @@ def test_writes_are_atomic(tmp_path):
     assert list(tmp_path.iterdir()) == [path]  # no temporary file left behind
 
 
+@pytest.mark.slow
 def test_runs_every_network_in_the_models_folder(tmp_path):
     models = tmp_path / "models"
     shutil.copytree(ROOT / "outputs/relu/models" / NETWORKS[0], models / NETWORKS[0])
