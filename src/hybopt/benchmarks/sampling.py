@@ -10,6 +10,7 @@ from scipy.stats import qmc
 
 from hybopt.benchmarks.functions import TestFunction
 from hybopt.data import Dataset
+from hybopt.data.dataset import read_csv_exact
 
 
 def sample_function(
@@ -71,7 +72,7 @@ def load_samples(path: Path) -> tuple[np.ndarray, np.ndarray]:
     Load samples saved by ``save_samples``.
     Returns x of shape (n, dim) and y of shape (n,) for one output or (n, k) for several.
     """
-    data = pd.read_csv(path, float_precision="round_trip")
+    data = read_csv_exact(path)
     for column in data.columns:
         if column[:1] not in ("x", "y"):
             raise ValueError(

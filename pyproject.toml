@@ -103,8 +103,13 @@ explicit = true
 minversion = "8.0"
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
+filterwarnings = ["error"]  # a deprecation fails the tests before the next release breaks the code
 log_cli_level = "INFO"
 testpaths = ["tests"]
+markers = [
+    "slow: trains networks or runs the scripts end to end (skip with -m 'not slow')",
+    "gurobi: needs gurobipy; skipped when Pyomo cannot reach gurobi_direct",
+]
 
 [tool.coverage.run]
 branch = true

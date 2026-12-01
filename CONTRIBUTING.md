@@ -18,6 +18,7 @@ Without uv: `pip install -e ".[gurobi]" --group dev` (pip 25.1 or newer for `--g
 | Command | What it does |
 |---|---|
 | `uv run pytest -k <name>` | the tests matching a name, quickly, in `.venv` |
+| `uv run pytest -m "not slow"` | every test except those that train networks, in under a minute |
 | `uvx prek -a` | ruff lint and format, whitespace, YAML and TOML, spelling, pyproject and lock checks; fixes what it can |
 | `uvx nox -s tests-3.14` | all tests with coverage. Fails if the total drops below `fail_under` in `pyproject.toml`, or if a line or branch you changed is not covered (diff-cover against `origin/main`) |
 | `uvx nox -s docs -- serve` | builds the docs (warnings are errors) and serves them at http://localhost:8000 |
@@ -27,12 +28,14 @@ Without uv: `pip install -e ".[gurobi]" --group dev` (pip 25.1 or newer for `--g
 
 1. Branch from `main` and open a pull request, also for small changes.
 2. Cover every line and branch you change with tests: CI's diff-cover check asks for 100%. A
-   `# pragma: no cover` needs a reason on the same line.
+   `# pragma: no cover` needs a reason on the same line. Warnings fail the tests. Mark tests that
+   train networks `@pytest.mark.slow`, and tests that need Gurobi `@pytest.mark.gurobi` (they are
+   skipped without it).
 3. Add changes that users will notice to the `Unreleased` section of `CHANGELOG.md`.
 4. After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. On a
    conflict in `uv.lock`, run `uv lock` again instead of merging it by hand.
 5. CI must pass: "All checks passed" (lint, the tests on Ubuntu with Python 3.11 to 3.14 and on
-   Windows, the build) and the docs.
+   Windows, the build) and the docs. Another member approves the pull request before it is merged.
 
 CI runs Gurobi with the size-limited license that comes with `gurobipy`, so keep test models within
 it: 2000 variables and 2000 linear constraints, or 200 variables with quadratic terms.

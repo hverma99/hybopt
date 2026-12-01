@@ -4,7 +4,7 @@ import numpy as np
 import pyomo.environ as pyo
 import pytest
 
-MILP_SOLVERS = ["appsi_highs", "gurobi_direct"]
+MILP_SOLVERS = ["appsi_highs", pytest.param("gurobi_direct", marks=pytest.mark.gurobi)]
 
 
 def relu_milp() -> pyo.ConcreteModel:
@@ -32,6 +32,7 @@ def test_milp_solver(solver):
     assert pyo.value(m.z) == pytest.approx(0.0)
 
 
+@pytest.mark.gurobi
 def test_gurobi_solves_tanh_written_with_exp():
     # min (t - 0.5)^2 with t = tanh(x) in form F3 = 1 - 2 / (exp(2x) + 1): x = atanh(0.5)
     m = pyo.ConcreteModel()

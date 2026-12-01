@@ -130,6 +130,7 @@ def test_evaluate_with_several_outputs():
 # --- train_network --------------------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("activation", ["relu", "tanh"])
 def test_training_is_deterministic_and_learns(activation):
     dm = make_dm("himmelblau", 2000)
