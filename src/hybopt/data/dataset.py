@@ -17,16 +17,21 @@ def as_arrays(x, y) -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
     """
     Check labeled data and convert it to float arrays.
 
-    Inputs
-    ------
-    x : Inputs of shape (n, n_inputs), or (n,) for a single input; an array or a DataFrame.
-    y : Outputs of shape (n,) or (n, n_outputs); an array, Series or DataFrame.
+    Parameters
+    ----------
+    x : array_like or pandas.DataFrame
+        Inputs of shape (n, n_inputs), or (n,) for a single input.
+    y : array_like, pandas.Series or pandas.DataFrame
+        Outputs of shape (n,) or (n, n_outputs).
 
     Returns
     -------
-    x, y          : Arrays of shape (n, n_inputs) and (n, n_outputs).
-    input_names   : Column names of x (DataFrame columns, else "x1", "x2", ...).
-    output_names  : Column names of y (DataFrame columns or Series name, else "y" or "y1", ...).
+    x, y : numpy.ndarray
+        Arrays of shape (n, n_inputs) and (n, n_outputs).
+    input_names : list of str
+        Column names of x (DataFrame columns, else "x1", "x2", ...).
+    output_names : list of str
+        Column names of y (DataFrame columns or Series name, else "y" or "y1", ...).
     """
     arrays = []
     for data, name in ((x, "x"), (y, "y")):
@@ -133,18 +138,31 @@ class Dataset:
     """
     A checked, labeled data set that any surrogate type can be fitted to.
 
-    Inputs
-    ------
-    x                         : Inputs (n, n_inputs) or (n,); an array or a DataFrame.
-    y                         : Outputs (n,) or (n, n_outputs); an array, Series or DataFrame.
-    lower_bound, upper_bound  : Input box; default: the min and max of x.
-    name                      : Label of the data set, e.g. "peaks" or a CSV file name.
+    Parameters
+    ----------
+    x : array_like or pandas.DataFrame
+        Inputs (n, n_inputs) or (n,).
+    y : array_like, pandas.Series or pandas.DataFrame
+        Outputs (n,) or (n, n_outputs).
+    lower_bound, upper_bound : array_like, optional
+        Input box; default: the min and max of x.
+    name : str
+        Label of the data set, e.g. "peaks" or a CSV file name.
 
     Attributes
     ----------
-    x, y                      : Float arrays of shape (n, n_inputs) and (n, n_outputs).
-    input_names, output_names : Column names (from DataFrames, else "x1", ... and "y" or "y1", ...).
-    lower_bound, upper_bound  : Float arrays with the input box.
+    x : numpy.ndarray
+        Float array of shape (n, n_inputs).
+    y : numpy.ndarray
+        Float array of shape (n, n_outputs).
+    input_names : list of str
+        Column names of x (from a DataFrame, else "x1", "x2", ...).
+    output_names : list of str
+        Column names of y (from a DataFrame or Series, else "y" or "y1", ...).
+    lower_bound : numpy.ndarray
+        Lower corner of the input box.
+    upper_bound : numpy.ndarray
+        Upper corner of the input box.
     """
 
     def __init__(self, x, y, lower_bound=None, upper_bound=None, name: str = "data"):

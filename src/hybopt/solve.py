@@ -22,13 +22,20 @@ class Solution:
     """
     An optimal solution of ``minimize_output``.
 
-    x         : Optimal inputs, shape (n_inputs,), within the network's input box.
-    objective : The minimized output of the model at x (the network output for exact methods).
-    bound     : The solver's dual bound on the objective. For exact methods it equals objective up to
-                the solver's tolerances; for relaxations it is a valid lower bound on the network's
-                minimum over the box.
-    model     : The solved Pyomo model; the network is in model.nn.
-    results   : Pyomo's solver results (status, bounds, ...).
+    Attributes
+    ----------
+    x : numpy.ndarray
+        Optimal inputs, shape (n_inputs,), within the network's input box.
+    objective : float
+        The minimized output of the model at x (the network output for exact methods).
+    bound : float
+        The solver's dual bound on the objective. For exact methods it equals objective up to the
+        solver's tolerances; for relaxations it is a valid lower bound on the network's minimum
+        over the box.
+    model : pyomo.environ.ConcreteModel
+        The solved Pyomo model; the network is in model.nn.
+    results : object
+        Pyomo's solver results (status, bounds, ...).
     """
 
     x: np.ndarray
@@ -63,10 +70,15 @@ def minimize_output(
     """
     Minimize one output of ``net`` over its input box, with the network embedded by ``method``.
 
-    solver  : Pyomo solver name, e.g. "appsi_highs" or "gurobi_direct" for the ReLU methods,
-              "gurobi_direct" for "tanh.pq" (a convex MIQCP).
-    output  : Name of the output to minimize; may be left out for a network with one output.
-    options : Keyword options of the method, e.g. tol=0.01 for "tanh.pq".
+    Parameters
+    ----------
+    solver : str
+        Pyomo solver name, e.g. "appsi_highs" or "gurobi_direct" for the ReLU methods,
+        "gurobi_direct" for "tanh.pq" (a convex MIQCP).
+    output : str, optional
+        Name of the output to minimize; may be left out for a network with one output.
+    **options
+        Keyword options of the method, e.g. tol=0.01 for "tanh.pq".
     """
     index = output_index(net, output)
     optimizer = pyo.SolverFactory(solver)

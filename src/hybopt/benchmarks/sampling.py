@@ -19,17 +19,23 @@ def sample_function(
     """
     Sample a test function at n_points.
 
-    Inputs
-    ------
-    function    : Function to sample, e.g. ``get_function("peaks")``.
-    n_points    : Number of samples.
-    seed        : Random seed.
-    design      : "lhs" for Latin Hypercube Sampling or "uniform" for uniform random sampling.
+    Parameters
+    ----------
+    function : TestFunction
+        Function to sample, e.g. ``get_function("peaks")``.
+    n_points : int
+        Number of samples.
+    seed : int
+        Random seed.
+    design : str
+        "lhs" for Latin Hypercube Sampling or "uniform" for uniform random sampling.
 
     Returns
     -------
-    x : Inputs of shape (n_points, dim), inside [function.lower_bound, function.upper_bound].
-    y : Function values of shape (n_points, ).
+    x : numpy.ndarray
+        Inputs of shape (n_points, dim), inside [function.lower_bound, function.upper_bound].
+    y : numpy.ndarray
+        Function values of shape (n_points, ).
     """
     rng = np.random.default_rng(seed)
     dim = len(function.lower_bound)

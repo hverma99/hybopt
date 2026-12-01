@@ -1,14 +1,14 @@
 """
 Fit an ANN surrogate to any labeled data set, evaluate it, and save it for embedding.
 
-Typical use, with any labeled data (arrays or DataFrames) or a ``hybopt.data.Dataset``:
+Typical use, with any labeled data (arrays or DataFrames) or a ``hybopt.data.Dataset``::
 
     ann = fit_ann(x, y, split=(0.7, 0.15, 0.15), activation="tanh", depth=2, width=20)
     ann = fit_ann(Dataset.from_csv("runs.csv", inputs=["T", "tau"], outputs=["X"]), split=..., ...)
     ann.metrics["test"]["rel_rmse"]          # errors on the train/val/test splits
     ann.save(Path("outputs/models/my_model"))  # model.pt + meta.json + history.csv
 
-The benchmark functions (``hybopt.benchmarks``) are just one data source:
+The benchmark functions (``hybopt.benchmarks``) are just one data source::
 
     data = sample_dataset(get_function("peaks"), 10000, seed=0)   # input box = the function's domain
     fit_ann(data, split=(0.7, 0.15, 0.15), activation="relu", depth=2, width=20)
@@ -42,14 +42,28 @@ class ANNSurrogate:
     """
     A trained ANN surrogate in raw units, with what is needed to embed it in an optimization model.
 
-    model                     : float64 network on raw inputs and outputs (scaling folded in).
-    activation                : "relu" or "tanh".
-    input_names, output_names : Column names of x and y.
-    lower_bound, upper_bound  : Input box of the model (the domain in the optimization model).
-    normalization             : Input/output scaling used in training, already folded into model.
-    metrics                   : Errors on the train/val/test splits, see ``error_metrics``.
-    history                   : Per-epoch training and validation loss (normalized outputs).
-    training                  : What produced the model: depth, width, split, seeds, settings, ...
+    Attributes
+    ----------
+    model : torch.nn.Sequential
+        float64 network on raw inputs and outputs (scaling folded in).
+    activation : str
+        "relu" or "tanh".
+    input_names : list of str
+        Column names of x.
+    output_names : list of str
+        Column names of y.
+    lower_bound : list of float
+        Lower corner of the input box (the domain in the optimization model).
+    upper_bound : list of float
+        Upper corner of the input box.
+    normalization : dict
+        Input/output scaling used in training, already folded into model.
+    metrics : dict
+        Errors on the train/val/test splits, see ``error_metrics``.
+    history : list of dict
+        Per-epoch training and validation loss (normalized outputs).
+    training : dict
+        What produced the model: depth, width, split, seeds, settings, ...
     """
 
     model: nn.Sequential
@@ -163,30 +177,43 @@ def fit_ann(
     """
     Fit an ANN surrogate to labeled data, evaluate it on train/val/test, and optionally save it.
 
-    Inputs
-    ------
-    x                         : A ``Dataset``, or inputs (n, n_inputs) or (n,) as an array or DataFrame.
-    y                         : Outputs (n,) or (n, n_outputs) as an array, Series or DataFrame;
-                                leave out when x is a Dataset.
-    split                     : Fractions {"train", "val", "test"} or (train, val, test), summing to 1.
-    activation                : "relu" or "tanh" (used in every hidden layer).
-    depth                     : Number of hidden layers.
-    width                     : Neurons per hidden layer.
-    lower_bound, upper_bound  : Input box for x, y; default: min and max of x (a Dataset brings
-                                its own). Becomes the model's domain in the optimization model.
-    seed                      : Seed for weight initialization and batch shuffling.
-    split_seed                : Seed for the train/val/test split.
-    settings                  : TrainSettings (learning rate, batch size, epochs, patience).
-    save_to                   : Folder to save the model in (optional), see ``ANNSurrogate.save``.
-    meta                      : Extra entries for meta.json when saving.
-    overwrite                 : Replace a model already saved in ``save_to``.
+    split, activation, depth, width and the later arguments are keyword-only. Every random step is
+    seeded, so a call is reproducible for a fixed number of torch threads (the scripts use one).
+
+    Parameters
+    ----------
+    x : Dataset, array_like or pandas.DataFrame
+        A ``Dataset``, or inputs (n, n_inputs) or (n,).
+    y : array_like, pandas.Series or pandas.DataFrame, optional
+        Outputs (n,) or (n, n_outputs); leave out when x is a Dataset.
+    split : dict or sequence of float
+        Fractions {"train", "val", "test"} or (train, val, test), summing to 1.
+    activation : str
+        "relu" or "tanh" (used in every hidden layer).
+    depth : int
+        Number of hidden layers.
+    width : int
+        Neurons per hidden layer.
+    lower_bound, upper_bound : array_like, optional
+        Input box for x, y; default: min and max of x (a Dataset brings its own). Becomes the
+        model's domain in the optimization model.
+    seed : int
+        Seed for weight initialization and batch shuffling.
+    split_seed : int
+        Seed for the train/val/test split.
+    settings : TrainSettings, optional
+        Learning rate, batch size, epochs and patience.
+    save_to : pathlib.Path, optional
+        Folder to save the model in, see ``ANNSurrogate.save``.
+    meta : dict, optional
+        Extra entries for meta.json when saving.
+    overwrite : bool
+        Replace a model already saved in ``save_to``.
 
     Returns
     -------
-    ANNSurrogate : trained model in raw units, its scaling and input box, errors and history.
-
-    split, activation, depth, width and the later arguments are keyword-only. Every random step is
-    seeded, so a call is reproducible for a fixed number of torch threads (the scripts use one).
+    ANNSurrogate
+        The trained model in raw units, its scaling and input box, errors and history.
     """
     if isinstance(x, Dataset):
         if y is not None or lower_bound is not None or upper_bound is not None:

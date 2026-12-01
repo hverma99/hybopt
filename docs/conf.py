@@ -25,7 +25,9 @@ plot_html_show_formats = False
 plot_formats = [("png", 150)]
 plot_basedir = "figures"  # scripts named in ``.. plot:: <file>.py``
 
-# Generate a page per module for every autosummary :recursive: listing.
+# Generate a page per module for every autosummary :recursive: listing, from
+# _templates/autosummary/module.rst, which shows the full docstrings.
+templates_path = ["_templates"]
 autosummary_generate = True
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"

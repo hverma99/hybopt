@@ -33,12 +33,16 @@ def embed(net: FeedForwardNet, method: str, inputs=None, outputs=None, **options
     A Pyomo block holding ``net`` encoded with ``method`` (a key of ``hybopt.methods.METHODS``);
     attach it to a model with ``m.nn = embed(...)``.
 
-    inputs, outputs : The model's variables to tie to the network inputs and outputs, in the order of
-                      net.input_names and net.output_names: an indexed Var, a single Var or a list.
-                      Leave out to work with the block's own variables x[0, i] and y[i].
-    options         : Keyword options of the method, e.g. tol=0.01 for "tanh.pq".
-
     The block keeps its inputs within the network's box, where the encoding is valid.
+
+    Parameters
+    ----------
+    inputs, outputs : pyomo.environ.Var or list, optional
+        The model's variables to tie to the network inputs and outputs, in the order of
+        net.input_names and net.output_names: an indexed Var, a single Var or a list. Leave out to
+        work with the block's own variables x[0, i] and y[i].
+    **options
+        Keyword options of the method, e.g. tol=0.01 for "tanh.pq".
     """
     build = get_method(method, net.activation)
     if inputs is not None:
