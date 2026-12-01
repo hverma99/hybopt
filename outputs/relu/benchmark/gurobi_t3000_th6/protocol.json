@@ -1,0 +1,27 @@
+{
+  "settings": {
+    "models": "outputs/relu/models",
+    "time_limit": 3000,
+    "threads": 6,
+    "solver": "gurobi_persistent",
+    "gurobi_version": "13.0.3",
+    "other_gurobi_parameters": "defaults"
+  },
+  "config": {
+    "models": "outputs/relu/models",
+    "methods": [
+      "relu.bigm_ia",
+      "relu.bigm_obbt",
+      "relu.bigm_scaled",
+      "relu.bigm_scaled_obbt"
+    ],
+    "time_limit": 3000,
+    "threads": 6,
+    "seeds": [
+      0
+    ]
+  },
+  "git_commit": "c9de254009f06a3ca2b9292a4876cfe475874d5a",
+  "machine": "Apple M4 (arm64, 10 cores)",
+  "python": "3.12.7"
+}
