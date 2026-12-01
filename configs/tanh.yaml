@@ -1,4 +1,4 @@
-# ReLU network configuration for benchmarking.
+# tanh network configuration for benchmarking.
 # This file defines the architecture and training settings
 # for several benchmark functions.
 
@@ -9,7 +9,7 @@ activation: tanh
 # Each function is a distinct test problem with different geometry and difficulty.
 functions: [peaks, ackley, himmelblau]
 
-# Random seed controlling data generation
+# Seed of the data set to train on: data/<function>__d<data_seed>.csv, written by generate_data.py
 data_seed: 0
 
 # Candidate depths to test, measured as the number of hidden layers in the MLP.

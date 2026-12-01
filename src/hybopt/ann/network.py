@@ -61,7 +61,7 @@ def fold_normalization(model: nn.Sequential, normalization: dict) -> nn.Sequenti
     Return a copy of ``model`` that works on raw inputs and outputs.
 
     The model was trained on x_n = (x - x_shift) / x_scale and y_n = (y - y_shift) / y_scale.
-    Folding these maps into the first and last Linear layers gives the same function on raw x and y,
+    Folding these maps into the first and last Linear layers gives the same function on raw x and y.
     """
     raw = copy.deepcopy(model).double()
 
