@@ -1,0 +1,13 @@
+# Runtime study of the ReLU methods (issue #14): minimize the output of every trained ReLU network over
+# its input box, once per (network, method, Gurobi seed).
+
+# Folder with the trained networks (one subfolder with model.pt + meta.json per network).
+models: outputs/relu/models
+
+# Registry keys of the methods to run (R4 is not implemented yet).
+methods: [relu.bigm_ia, relu.bigm_obbt, relu.bigm_scaled, relu.bigm_scaled_obbt]
+
+# Gurobi settings for every MILP solve; everything else is left at Gurobi's defaults.
+time_limit: 3000  # seconds per solve
+threads: 6
+seeds: [0]  # Gurobi's Seed parameter; more seeds measure performance variability
