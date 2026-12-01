@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from hybopt.data import Dataset
-from hybopt.data.dataset import as_arrays, column_names, input_box
+from hybopt.data.dataset import as_arrays, column_names, input_box, read_csv_exact
 
 SPLIT = {"train": 0.7, "val": 0.15, "test": 0.15}
 
@@ -241,6 +241,17 @@ def test_from_csv_reads_exactly_and_names_the_dataset_after_the_file(tmp_path):
     assert np.array_equal(data.x, frame[["T", "tau"]].to_numpy())
     assert np.array_equal(data.y, frame[["conversion", "duty"]].to_numpy())
     assert Dataset.from_csv(path, ["T"], ["duty"], name="other").name == "other"
+
+
+def test_read_csv_exact_round_trips_floats_and_keeps_other_types(tmp_path):
+    # pandas' default parser reads about a third of these values one ulp off
+    values = np.random.default_rng(0).uniform(-10, 10, 1000)
+    frame = pd.DataFrame({"run": np.arange(1000), "label": ["a"] * 1000, "T": values})
+    path = tmp_path / "runs.csv"
+    frame.to_csv(path, index=False, float_format="%.17g")
+    back = read_csv_exact(path)
+    assert np.array_equal(back["T"].to_numpy(), values)
+    assert back["run"].dtype == np.int64 and back["label"].tolist() == ["a"] * 1000
 
 
 def test_split_matches_split_indices():

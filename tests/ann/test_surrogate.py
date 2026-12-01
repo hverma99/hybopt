@@ -55,6 +55,7 @@ def relative_errors(surrogate: ANNSurrogate, x, y) -> np.ndarray:
 # --- Fitting non-benchmark data (multi-output) ----------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("activation", ["tanh", "relu"])
 def test_fits_a_synthetic_function_with_several_outputs(activation):
     x, y = synthetic(2000)
@@ -75,6 +76,7 @@ def test_fits_a_synthetic_function_with_several_outputs(activation):
     assert np.all(relative_errors(s, x_new, y_new) < 0.1)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("activation", ["tanh", "relu"])
 def test_fits_process_data_with_named_columns(activation):
     x, y = reactor(2000)
@@ -94,6 +96,7 @@ def test_fits_process_data_with_named_columns(activation):
     assert np.all(relative_errors(s, pd.DataFrame(x_new, columns=["T", "tau"]), y_new) < 0.1)
 
 
+@pytest.mark.slow
 def test_fits_a_function_of_a_single_input():
     x = np.linspace(-2, 2, 400)
     settings = TrainSettings(batch_size=16, epochs=300)  # 280 training points: use small batches
@@ -108,6 +111,7 @@ def test_fits_a_function_of_a_single_input():
 # --- Benchmark functions are just a data source ---------------------------------------
 
 
+@pytest.mark.slow
 def test_benchmark_function_through_the_general_api():
     fn = get_function("peaks")
     x, y = sample_function(fn, 2000, seed=0)

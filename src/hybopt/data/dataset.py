@@ -113,6 +113,22 @@ def input_box(x: np.ndarray, lower_bound, upper_bound, names: list[str]):
     return lower, upper
 
 
+def read_csv_exact(path: Path) -> pd.DataFrame:
+    """
+    A CSV file whose float columns hold exactly the values written with 17 significant digits
+    (``float_format="%.17g"``); the other columns keep the types pandas infers.
+
+    pandas' default float parser is off by one ulp for about a third of such values, and the exact
+    ``float_precision="round_trip"`` is deprecated in pandas 3. So the float columns are read again
+    as text and converted with ``astype(float)``, which rounds correctly.
+    """
+    frame = pd.read_csv(path)
+    float_columns = list(frame.select_dtypes("float").columns)
+    if float_columns:
+        frame[float_columns] = pd.read_csv(path, usecols=float_columns, dtype=str).astype(float)
+    return frame
+
+
 class Dataset:
     """
     A checked, labeled data set that any surrogate type can be fitted to.
@@ -175,7 +191,7 @@ class Dataset:
         Data set from the ``inputs`` and ``outputs`` columns of a CSV file (one row per sample).
         The name defaults to the file name without extension.
         """
-        frame = pd.read_csv(path, float_precision="round_trip")
+        frame = read_csv_exact(path)
         name = name if name is not None else Path(path).stem
         return cls.from_frame(frame, inputs, outputs, lower_bound, upper_bound, name)
 

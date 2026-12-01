@@ -12,6 +12,8 @@ import yaml
 
 from hybopt.ann import ANNSurrogate
 
+pytestmark = pytest.mark.slow  # every test trains networks in a subprocess (10-70 s each)
+
 ROOT = Path(__file__).resolve().parents[2]
 TINY = {
     "activation": "relu",

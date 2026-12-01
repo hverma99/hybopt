@@ -28,6 +28,7 @@ def test_embed_in_model():
     assert example["x"] == pytest.approx([1.0, 1.0], abs=TOLERANCE)
 
 
+@pytest.mark.slow
 def test_surrogate_to_optimum():
     # the optimum is exact for the surrogate; how close it lands to peaks depends on the training
     example = run_example("surrogate_to_optimum.py")

@@ -8,7 +8,7 @@ from hybopt.net import FeedForwardNet
 from hybopt.solve import minimize_output
 
 ROOT = Path(__file__).resolve().parents[1]
-SOLVERS = ["appsi_highs", "gurobi_direct"]
+SOLVERS = ["appsi_highs", pytest.param("gurobi_direct", marks=pytest.mark.gurobi)]
 RELU_METHODS = ["relu.bigm_ia", "relu.bigm_obbt", "relu.bigm_scaled", "relu.bigm_scaled_obbt"]
 TOLERANCE = 1e-5  # MILP feasibility and integrality tolerances allow small deviations
 
@@ -55,12 +55,17 @@ def test_global_optimum_of_saved_networks(name, solver, method):
     assert solution.bound == pytest.approx(solution.objective, abs=TOLERANCE)  # exact method
 
 
+@pytest.mark.gurobi
 def test_solvers_agree():
     net = FeedForwardNet.load(ROOT / "outputs/relu/models/peaks__relu__h2x10__t0")
-    objectives = [minimize_output(net, "relu.bigm_ia", solver).objective for solver in SOLVERS]
+    objectives = [
+        minimize_output(net, "relu.bigm_ia", solver).objective
+        for solver in ["appsi_highs", "gurobi_direct"]
+    ]
     assert objectives[0] == pytest.approx(objectives[1], abs=TOLERANCE)
 
 
+@pytest.mark.gurobi
 def test_methods_agree():
     net = FeedForwardNet.load(ROOT / "outputs/relu/models/himmelblau__relu__h3x20__t0")
     objectives = [minimize_output(net, m, "gurobi_direct").objective for m in RELU_METHODS]

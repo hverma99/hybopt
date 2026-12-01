@@ -34,6 +34,7 @@ from hybopt.ann.network import (
 )
 from hybopt.ann.train import TrainSettings, error_metrics, train_network
 from hybopt.data import Dataset
+from hybopt.data.dataset import read_csv_exact
 
 
 @dataclass
@@ -127,7 +128,7 @@ class ANNSurrogate:
         """
         folder = Path(folder)
         model, meta = load_model(folder)
-        history = pd.read_csv(folder / "history.csv", float_precision="round_trip")
+        history = read_csv_exact(folder / "history.csv")
         return cls(
             model=model,
             activation=meta["activation"],
