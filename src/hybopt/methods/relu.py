@@ -222,3 +222,20 @@ def bigm_scaled(block: pyo.Block, net: FeedForwardNet) -> None:
     the formulation.
     """
     bigm_ia(block, scale_relu(net))
+
+
+def bigm_scaled_obbt(block: pyo.Block, net: FeedForwardNet) -> None:
+    """
+    R5 (relu.bigm_scaled_obbt): R2 on the network rescaled by ``scale_relu``, i.e. the big-M
+    encoding of the scaled network with its OBBT bounds (eq. 8). The inputs x[0, i] and outputs y[i]
+    are those of ``net``; the hidden variables x[k, i] hold the rescaled neurons.
+
+    The LP relaxation of the big-M encoding commutes with positive scaling just as interval
+    arithmetic does (``bigm_scaled``): with every bound of a neuron scaled by c, its constraints are
+    those of the unscaled neuron after the change of variables x[k, i] -> c x[k, i]. So in exact
+    arithmetic OBBT on the scaled network gives c times R2's bounds, and R5 is to R2 what R3 is to
+    R1: the same binaries and LP relaxation, with different big-M magnitudes. Only the solvers'
+    tolerances and OBBT's absolute widening ``tolerance`` break the equivalence.
+    """
+    scaled = scale_relu(net)
+    add_bigm(block, scaled, obbt_bounds(scaled))

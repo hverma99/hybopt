@@ -12,6 +12,7 @@ from hybopt.methods.relu import (
     bigm_ia,
     bigm_obbt,
     bigm_scaled,
+    bigm_scaled_obbt,
     rescale,
     scale_relu,
     scaling_objective,
@@ -322,3 +323,76 @@ def test_scaled_keeps_the_input_and_output_bounds():
     assert [m.nn.x[0, i].bounds for i in range(2)] == [(-2.0, 1.0), (0.0, 3.0)]
     output_lower, output_upper = interval_bounds(net)[-1]
     assert m.nn.y[0].bounds == pytest.approx((output_lower[0], output_upper[0]), rel=1e-12)
+
+
+# R5: scaling, then OBBT
+
+
+def pre_activations(net: FeedForwardNet, x: np.ndarray) -> list[np.ndarray]:
+    """The pre-activations of every layer at the rows of x."""
+    values = []
+    for k, (w, b) in enumerate(zip(net.weights, net.biases), start=1):
+        x = x @ w.T + b
+        values.append(x)
+        if k < len(net.weights):
+            x = np.maximum(x, 0.0)
+    return values
+
+
+@pytest.mark.parametrize("widths", [[4], [6, 5], [5, 5, 5]])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_scaled_obbt_encodes_random_networks(widths, seed):
+    net = random_net(widths, seed)
+    scaled = scale_relu(net)
+    for x in sample_points(net, 5):
+        assert_encodes(scaled, solve_at(net, x, build=bigm_scaled_obbt), x)
+
+
+def test_scaled_obbt_encodes_a_saved_network():
+    net = FeedForwardNet.load(ROOT / "outputs/relu/models/peaks__relu__h2x10__t0")
+    scaled = scale_relu(net)
+    for x in sample_points(net, 5):
+        assert_encodes(scaled, solve_at(net, x, build=bigm_scaled_obbt), x)
+
+
+@pytest.mark.parametrize(
+    "name", ["peaks__relu__h2x10__t0", "ackley__relu__h3x20__t0", "himmelblau__relu__h4x10__t0"]
+)
+def test_scaled_obbt_bounds_are_valid_and_no_looser_than_r3(name):
+    # R5's bounds contain every pre-activation of the scaled network and lie inside R3's bounds;
+    # the first layer's bounds are attained at the box corners, up to rounding
+    scaled = scale_relu(FeedForwardNet.load(ROOT / "outputs/relu/models" / name))
+    bounds, r3_bounds = obbt_bounds(scaled), interval_bounds(scaled)
+    values = pre_activations(scaled, samples_and_corners(scaled, 2000))
+    for (lower, upper), (r3_lower, r3_upper), value in zip(bounds, r3_bounds, values):
+        rounding = 1e-12 * (1.0 + np.abs(value).max())
+        assert np.all(lower <= value.min(axis=0) + rounding)
+        assert np.all(value.max(axis=0) <= upper + rounding)
+        assert np.all(r3_lower <= lower) and np.all(upper <= r3_upper)
+
+
+def test_obbt_bounds_scale_with_the_neurons():
+    # like interval arithmetic, the LP relaxation commutes with positive scaling, so OBBT on the
+    # rescaled network gives c times R2's bounds (up to the LP and widening tolerances)
+    net = random_net([6, 5, 4])
+    factors = random_log_factors(net)
+    scales = [np.exp(f) for f in factors] + [np.ones(net.n_outputs)]
+    for (lower, upper), (scaled_lower, scaled_upper), c in zip(
+        obbt_bounds(net), obbt_bounds(rescale(net, factors)), scales
+    ):
+        np.testing.assert_allclose(scaled_lower, c * lower, rtol=1e-6, atol=1e-5)
+        np.testing.assert_allclose(scaled_upper, c * upper, rtol=1e-6, atol=1e-5)
+
+
+def test_scaled_obbt_uses_the_bounds_of_the_scaled_network():
+    net = random_net([8, 8, 8])
+    models = []
+    for build in (bigm_scaled, bigm_scaled_obbt):
+        m = pyo.ConcreteModel()
+        m.nn = pyo.Block()
+        build(m.nn, net)
+        models.append(m)
+    assert len(models[1].nn.z) <= len(models[0].nn.z)
+    assert [models[1].nn.x[0, i].bounds for i in range(2)] == [(-2.0, 1.0), (0.0, 3.0)]
+    lower, upper = obbt_bounds(scale_relu(net))[-1]
+    assert models[1].nn.y[0].bounds == (lower[0], upper[0])
