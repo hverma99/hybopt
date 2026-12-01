@@ -11,6 +11,10 @@ All notable changes to hybopt are documented here. The format follows
 - Documentation pages: installation (solvers and Gurobi licenses), a quickstart whose examples run
   as tests, the methods, a contributing guide and the changelog.
 - `relu.bigm_scaled_obbt`: big-M with LP-based bound tightening on the a-posteriori scaled network.
+- `scripts/benchmark.py`: a resumable runtime study of the ReLU methods with Gurobi (one row per
+  network, method and seed; finished runs are kept across interruptions), and its results for
+  `relu.bigm_ia`, `relu.bigm_obbt`, `relu.bigm_scaled` and `relu.bigm_scaled_obbt` on all 60 trained
+  ReLU networks in `outputs/relu/benchmark/gurobi_t3000_th6/`.
 
 ## [0.1.0] - 2026-11-30
 
