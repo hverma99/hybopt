@@ -9,7 +9,7 @@ from hybopt.solve import minimize_output
 
 ROOT = Path(__file__).resolve().parents[1]
 SOLVERS = ["appsi_highs", "gurobi_direct"]
-RELU_METHODS = ["relu.bigm_ia", "relu.bigm_obbt", "relu.bigm_scaled"]
+RELU_METHODS = ["relu.bigm_ia", "relu.bigm_obbt", "relu.bigm_scaled", "relu.bigm_scaled_obbt"]
 TOLERANCE = 1e-5  # MILP feasibility and integrality tolerances allow small deviations
 
 # y = 2 relu(x - 1) - relu(x) on [-2, 3]: minimum -1 at x = 1
@@ -47,7 +47,9 @@ def test_known_optimum(solver, method):
 def test_global_optimum_of_saved_networks(name, solver, method):
     net = FeedForwardNet.load(ROOT / "outputs/relu/models" / name)
     solution = minimize_output(net, method, solver)
-    assert np.all(net.lower_bound <= solution.x) and np.all(solution.x <= net.upper_bound)
+    # solvers keep variable bounds up to their feasibility tolerance (HiGHS: a rounding step)
+    assert np.all(net.lower_bound - TOLERANCE <= solution.x)
+    assert np.all(solution.x <= net.upper_bound + TOLERANCE)
     assert solution.objective == pytest.approx(net.predict(solution.x)[0, 0], abs=TOLERANCE)
     assert solution.objective <= grid_minimum(net) + TOLERANCE  # no grid point is better
     assert solution.bound == pytest.approx(solution.objective, abs=TOLERANCE)  # exact method

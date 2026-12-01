@@ -1,7 +1,9 @@
+import re
+
 import pytest
 
 from hybopt.methods import METHODS, get_method
-from hybopt.methods.relu import bigm_ia, bigm_obbt, bigm_scaled
+from hybopt.methods.relu import bigm_ia, bigm_obbt, bigm_scaled, bigm_scaled_obbt
 from hybopt.methods.tanh import pq
 
 
@@ -10,6 +12,7 @@ def test_registered_methods():
         "relu.bigm_ia": bigm_ia,
         "relu.bigm_obbt": bigm_obbt,
         "relu.bigm_scaled": bigm_scaled,
+        "relu.bigm_scaled_obbt": bigm_scaled_obbt,
         "tanh.pq": pq,
     }
 
@@ -21,7 +24,14 @@ def test_get_method():
 
 @pytest.mark.parametrize("key", ["relu.bigm", "bigm_ia", "", "RELU.BIGM_IA"])
 def test_unknown_method(key):
-    available = r"\['relu.bigm_ia', 'relu.bigm_obbt', 'relu.bigm_scaled', 'tanh.pq'\]"
+    keys = [
+        "relu.bigm_ia",
+        "relu.bigm_obbt",
+        "relu.bigm_scaled",
+        "relu.bigm_scaled_obbt",
+        "tanh.pq",
+    ]
+    available = re.escape(str(keys))
     with pytest.raises(KeyError, match=rf"unknown method .*; available: {available}"):
         get_method(key, "relu")
 

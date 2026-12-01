@@ -10,6 +10,7 @@ All notable changes to hybopt are documented here. The format follows
 
 - Documentation pages: installation (solvers and Gurobi licenses), a quickstart whose examples run
   as tests, the methods, a contributing guide and the changelog.
+- `relu.bigm_scaled_obbt`: big-M with LP-based bound tightening on the a-posteriori scaled network.
 
 ## [0.1.0] - 2026-11-30
 
