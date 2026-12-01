@@ -179,12 +179,17 @@ def test_collect_without_runs(tmp_path):
 
 
 def test_awake_clock_with_and_without_an_uptime_clock(monkeypatch):
-    # macOS has CLOCK_UPTIME_RAW, other systems fall back to time.monotonic
+    # macOS has CLOCK_UPTIME_RAW, other systems fall back to time.monotonic; both are faked, since
+    # Windows has neither CLOCK_UPTIME_RAW nor clock_gettime
     script = load_script()
-    monkeypatch.setattr(script.time, "CLOCK_UPTIME_RAW", script.time.CLOCK_MONOTONIC, raising=False)
-    assert script.awake_seconds() >= 0.0
-    monkeypatch.delattr(script.time, "CLOCK_UPTIME_RAW")
-    assert script.awake_seconds() >= 0.0
+    clocks = {"uptime": 2.0}
+    macos = SimpleNamespace(
+        CLOCK_UPTIME_RAW="uptime", clock_gettime=clocks.get, monotonic=lambda: 1.0
+    )
+    monkeypatch.setattr(script, "time", macos)
+    assert script.awake_seconds() == 2.0
+    monkeypatch.setattr(script, "time", SimpleNamespace(monotonic=lambda: 1.0))
+    assert script.awake_seconds() == 1.0
 
 
 def test_git_commit_outside_a_repository(monkeypatch, tmp_path):
