@@ -20,6 +20,9 @@ All notable changes to hybopt are documented here. The format follows
 
 - `tanh.pq` warns when `max_pieces` stops the bisection before `tol` is met, which the defaults do
   on most trained networks, and records the widest band in `block.max_band_width`.
+- The API reference shows the full docstring of every function and class (parameters, returns,
+  attributes, and the variables and constraints a method adds), not only its first line. The
+  docstrings follow the NumPy format.
 
 ### Fixed
 
