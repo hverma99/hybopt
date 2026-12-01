@@ -32,9 +32,12 @@ Without uv: `pip install -e ".[gurobi]" --group dev` (pip 25.1 or newer for `--g
    train networks `@pytest.mark.slow`, and tests that need Gurobi `@pytest.mark.gurobi` (they are
    skipped without it).
 3. Add changes that users will notice to the `Unreleased` section of `CHANGELOG.md`.
-4. After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. On a
+4. Write docstrings in the NumPy format: `Parameters`, `Returns` and `Attributes` sections with
+   `name : type` and the description indented below. The API reference shows them in full, and
+   `uvx nox -s docs` fails on a malformed one.
+5. After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. On a
    conflict in `uv.lock`, run `uv lock` again instead of merging it by hand.
-5. CI must pass: "All checks passed" (lint, the tests on Ubuntu with Python 3.11 to 3.14 and on
+6. CI must pass: "All checks passed" (lint, the tests on Ubuntu with Python 3.11 to 3.14 and on
    Windows, the build) and the docs. Another member approves the pull request before it is merged.
 
 CI runs Gurobi with the size-limited license that comes with `gurobipy`, so keep test models within

@@ -53,15 +53,19 @@ def train_network(
     """
     Train ``model`` with Adam on MSE, with early stopping on the validation loss.
 
-    Inputs
-    ------
-    model                       : ANN
-    train_loader, val_loader    : Training and validation batches.
-    settings                    : TrainSettings
+    Parameters
+    ----------
+    model : torch.nn.Module
+        The ANN, trained in place.
+    train_loader, val_loader : torch.utils.data.DataLoader
+        Training and validation batches.
+    settings : TrainSettings
+        Learning rate, batch size, epochs and patience.
 
     Returns
     -------
-    history : Per epoch: {"epoch", "train_mse", "val_mse"} on normalized outputs.
+    history : list of dict
+        Per epoch: {"epoch", "train_mse", "val_mse"} on normalized outputs.
     """
     optimizer = torch.optim.Adam(model.parameters(), lr=settings.lr)
     loss_fn = nn.MSELoss()
@@ -104,7 +108,8 @@ def error_metrics(raw_model: nn.Module, dm: DataModule) -> dict:
 
     Returns
     -------
-    {split: {"rmse", "max_abs_err", "rel_rmse", "per_output": {name: {"rmse", ...}}}}
+    dict
+        ``{split: {"rmse", "max_abs_err", "rel_rmse", "per_output": {name: {"rmse", ...}}}}``.
         rel_rmse is the RMSE divided by the std of y on that split. The combined values pool all
         outputs (rel_rmse as the root mean square over outputs); with one output they equal the
         per-output values.

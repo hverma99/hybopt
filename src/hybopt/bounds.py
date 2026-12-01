@@ -49,10 +49,14 @@ def obbt_bounds(
     Every bound is widened by ``tolerance`` against the LP solver's feasibility tolerance and never
     looser than the interval bound.
 
-    solver    : Pyomo name of an LP solver; by default the first available of ``LP_SOLVERS``. With a
-                persistent one (e.g. "gurobi_persistent") the model of each layer is sent to the
-                solver once and only the objective changes.
-    tolerance : Absolute margin added outward to every LP bound.
+    Parameters
+    ----------
+    solver : str, optional
+        Pyomo name of an LP solver; by default the first available of ``LP_SOLVERS``. With a
+        persistent one (e.g. "gurobi_persistent") the model of each layer is sent to the solver once
+        and only the objective changes.
+    tolerance : float
+        Absolute margin added outward to every LP bound.
     """
     # imported here because hybopt.methods.relu imports this module
     import pyomo.environ as pyo

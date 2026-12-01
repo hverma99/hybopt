@@ -18,12 +18,16 @@ class DataModule:
     with its mean and std on the training split. The constants are kept in ``normalization`` so a
     trained network can be mapped back to raw units.
 
-    Inputs
-    ------
-    data          : The labeled ``Dataset``.
-    batch_size    : Number of samples per batch.
-    split         : Fractions {"train", "val", "test"} (or a 3-tuple) that sum to 1.
-    random_state  : Seed for the split; the same seed always gives the same split.
+    Parameters
+    ----------
+    data : Dataset
+        The labeled ``Dataset``.
+    batch_size : int
+        Number of samples per batch.
+    split : dict or sequence of float
+        Fractions {"train", "val", "test"} (or a 3-tuple) that sum to 1.
+    random_state : int
+        Seed for the split; the same seed always gives the same split.
     """
 
     def __init__(self, data: Dataset, batch_size: int, split, random_state: int = 0):
@@ -68,13 +72,16 @@ class DataModule:
         """
         Construct DataLoaders for the training, validation and test splits.
 
-        Inputs
-        ------
-        shuffle_seed : Seed for shuffling the training batches.
+        Parameters
+        ----------
+        shuffle_seed : int
+            Seed for shuffling the training batches.
 
         Returns
         -------
-            Batches of normalized (X, Y) with shapes (batch_size, n_inputs) and (batch_size, n_outputs).
+        train_loader, val_loader, test_loader : torch.utils.data.DataLoader
+            Batches of normalized (X, Y) with shapes (batch_size, n_inputs) and
+            (batch_size, n_outputs).
         """
         norm = {k: np.array(v) for k, v in self.normalization.items()}
 

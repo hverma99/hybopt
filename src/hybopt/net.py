@@ -9,7 +9,7 @@ network maps raw inputs :math:`x` in the box ``[lower_bound, upper_bound]`` to r
     x^{(0)} = x, \qquad x^{(k)} = \sigma\left(W^{(k)} x^{(k-1)} + b^{(k)}\right)
     \quad (k = 1, \dots, K), \qquad y = W^{(K+1)} x^{(K)} + b^{(K+1)}
 
-Typical use:
+Typical use::
 
     net = FeedForwardNet.load("outputs/relu/models/peaks__relu__h2x10__t0")  # ANNSurrogate.save
     net = FeedForwardNet.from_torch(ann.model, ann.lower_bound, ann.upper_bound)  # from fit_ann
@@ -126,21 +126,36 @@ class FeedForwardNet:
     r"""
     A dense feed-forward network in raw units, with the input box it is embedded on.
 
-    Inputs
-    ------
-    weights                   : :math:`W^{(1)}, \dots, W^{(K+1)}`; :math:`W^{(k)}` has shape
-                                :math:`(n_k, n_{k-1})`, as in ``nn.Linear``.
-    biases                    : :math:`b^{(1)}, \dots, b^{(K+1)}`; :math:`b^{(k)}` has shape
-                                :math:`(n_k,)`.
-    activation                : "relu" or "tanh" in every hidden layer (the output layer is linear).
-    lower_bound, upper_bound  : Input box, one finite value per input.
-    input_names, output_names : Input and output names; default "x1", ... and "y" or "y1", ...
+    Parameters
+    ----------
+    weights : sequence of array_like
+        :math:`W^{(1)}, \dots, W^{(K+1)}`; :math:`W^{(k)}` has shape :math:`(n_k, n_{k-1})`, as in
+        ``nn.Linear``.
+    biases : sequence of array_like
+        :math:`b^{(1)}, \dots, b^{(K+1)}`; :math:`b^{(k)}` has shape :math:`(n_k,)`.
+    activation : str
+        "relu" or "tanh" in every hidden layer (the output layer is linear).
+    lower_bound, upper_bound : array_like
+        Input box, one finite value per input.
+    input_names, output_names : sequence of str, optional
+        Input and output names; default "x1", ... and "y" or "y1", ...
 
     Attributes
     ----------
-    weights, biases           : Lists of float64 arrays (copies of the inputs).
-    lower_bound, upper_bound  : Float arrays with the input box.
-    activation, input_names, output_names : As given (names as lists of strings).
+    weights : list of numpy.ndarray
+        Float64 copies of the given weights.
+    biases : list of numpy.ndarray
+        Float64 copies of the given biases.
+    lower_bound : numpy.ndarray
+        Lower corner of the input box.
+    upper_bound : numpy.ndarray
+        Upper corner of the input box.
+    activation : str
+        As given.
+    input_names : list of str
+        As given, as a list of strings.
+    output_names : list of str
+        As given, as a list of strings.
     """
 
     def __init__(

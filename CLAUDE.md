@@ -35,6 +35,7 @@ Scripts skip models whose `meta.json` config matches and refuse to overwrite a d
 
 - **Python packages:** when a well-established package makes the code clearly more concise or more effective, install it in `.venv` (`.venv/Scripts/python -m pip install <pkg>`) and add it to `pyproject.toml`, then run `uv lock` and commit `uv.lock` with it (on a lock conflict, rerun `uv lock` instead of merging by hand), then say why in the summary. Prefer small, standard packages (currently numpy, scipy, torch, pandas, joblib, pyyaml, pyomo, highspy, gurobipy, pytest). Do not switch the ML framework (PyTorch) without asking.
 - Use pandas for tabular data and CSV files; keep NumPy/torch for numerics.
+- Docstrings follow the NumPy format: `Parameters`, `Returns`, `Attributes` with `name : type` and an indented description (one entry per attribute; parameters may share one, `lower_bound, upper_bound : array_like`); the Pyomo components a method adds are an RST definition list. `docs/_templates/autosummary/module.rst` renders every public function and class in full in the API reference, so `uvx nox -s docs` fails on a malformed docstring.
 - Never overwrite saved models or results in `outputs/`; write new runs to a new `--output-root`.
 - Record user-visible changes under `Unreleased` in `CHANGELOG.md` (Keep a Changelog). The version comes only from `vX.Y.Z` git tags; never write a version string into the code.
 

@@ -387,25 +387,34 @@ def add_pq(
 ) -> None:
     r"""
     Add the piecewise-quadratic relaxation of ``net`` to ``block``, using the pre-activation
-    ``bounds`` (one (L, U) pair per layer, see ``hybopt.bounds``) for the pieces and big-Ms.
+    ``bounds`` (one (L, U) pair per layer, see ``hybopt.bounds``) for the pieces and big-Ms. The
+    block gets:
 
-    x[k, i]                          : inputs (k = 0, within the box) and hidden-layer outputs
-                                       :math:`\approx \tanh` (pre-activation), within
-                                       :math:`[\tanh L, \tanh U]`.
-    pre_activation[k, i]             : variable, :math:`W^{(k)}_i x^{(k-1)} + b^{(k)}_i` (constraint
-                                       linear[k, i]) within [L, U], for hidden layers.
-    y[i]                             : outputs, :math:`W^{(K+1)} x^{(K)} + b^{(K+1)}` (constraint
-                                       output[i]), within the output-layer bounds.
-    z[k, i, s]                       : binary, 1 if the pre-activation lies in piece s.
-    one_piece[k, i]                  : exactly one piece is chosen.
-    in_piece_lower/upper[k, i]       : the pre-activation lies in the chosen piece.
-    above_lower_quadratic[k, i, s]   : :math:`x \ge q_{\mathrm{lo}, s}(\text{pre}) - M (1 - z)`.
-    below_upper_quadratic[k, i, s]   : :math:`x \le q_{\mathrm{up}, s}(\text{pre}) + M (1 - z)`.
-
-    block.tanh_pieces maps each hidden neuron (k, i) to its list of ``Piece``, and
-    block.max_band_width is the widest band of any piece: the enclosure error the relaxation
-    actually guarantees. It exceeds ``tol`` when ``max_pieces`` stops the bisection first, which
-    raises a ``UserWarning``.
+    ``x[k, i]``
+        Inputs (k = 0, within the box) and hidden-layer outputs :math:`\approx \tanh`
+        (pre-activation), within :math:`[\tanh L, \tanh U]`.
+    ``pre_activation[k, i]``
+        Variable, :math:`W^{(k)}_i x^{(k-1)} + b^{(k)}_i` (constraint ``linear[k, i]``) within
+        [L, U], for hidden layers.
+    ``y[i]``
+        Outputs, :math:`W^{(K+1)} x^{(K)} + b^{(K+1)}` (constraint ``output[i]``), within the
+        output-layer bounds.
+    ``z[k, i, s]``
+        Binary, 1 if the pre-activation lies in piece s.
+    ``one_piece[k, i]``
+        Exactly one piece is chosen.
+    ``in_piece_lower[k, i]``, ``in_piece_upper[k, i]``
+        The pre-activation lies in the chosen piece.
+    ``above_lower_quadratic[k, i, s]``
+        :math:`x \ge q_{\mathrm{lo}, s}(\text{pre}) - M (1 - z)`.
+    ``below_upper_quadratic[k, i, s]``
+        :math:`x \le q_{\mathrm{up}, s}(\text{pre}) + M (1 - z)`.
+    ``tanh_pieces``
+        Each hidden neuron (k, i) mapped to its list of ``Piece``.
+    ``max_band_width``
+        The widest band of any piece: the enclosure error the relaxation actually guarantees. It
+        exceeds ``tol`` when ``max_pieces`` stops the bisection first, which raises a
+        ``UserWarning``.
     """
     sizes = net.layer_sizes
     n_hidden = len(sizes) - 2
@@ -497,8 +506,12 @@ def pq(block: pyo.Block, net: FeedForwardNet, tol: float = 0.02, max_pieces: int
     tanh.pq: convex piecewise-quadratic MIQCP relaxation with interval-arithmetic bounds. Solve with
     ``gurobi_direct``; the dual bound bounds the true optimum (see the module docstring).
 
-    tol        : Largest band width per neuron; smaller is tighter but needs more binaries.
-    max_pieces : Most pieces (binaries) per neuron. On wide pre-activation bounds it can stop the
-                 bisection before ``tol`` is met; ``add_pq`` then warns.
+    Parameters
+    ----------
+    tol : float
+        Largest band width per neuron; smaller is tighter but needs more binaries.
+    max_pieces : int
+        Most pieces (binaries) per neuron. On wide pre-activation bounds it can stop the bisection
+        before ``tol`` is met; ``add_pq`` then warns.
     """
     add_pq(block, net, interval_bounds(net), tol, max_pieces)

@@ -49,15 +49,19 @@ def split_indices(n_samples: int, split, seed: int = 0) -> dict[str, np.ndarray]
     """
     Randomly assign the rows 0, ..., n_samples - 1 to train/val/test.
 
-    Inputs
-    ------
-    n_samples   : Number of rows.
-    split       : Fractions {"train", "val", "test"} or (train, val, test), summing to 1.
-    seed        : Random seed; the same seed always gives the same split.
+    Parameters
+    ----------
+    n_samples : int
+        Number of rows.
+    split : dict or sequence of float
+        Fractions {"train", "val", "test"} or (train, val, test), summing to 1.
+    seed : int
+        Random seed; the same seed always gives the same split.
 
     Returns
     -------
-    {"train": idx, "val": idx, "test": idx}
+    dict of str to numpy.ndarray
+        ``{"train": idx, "val": idx, "test": idx}``.
     """
     fractions = split_fractions(split)
     with warnings.catch_warnings():  # an empty split gets the clearer error below instead
