@@ -36,6 +36,18 @@ def test_builds_supported_representations(representation):
     assert list(model.pwl.component_data_objects(pyo.Constraint, active=True))
 
 
+def test_rejects_unknown_representation():
+    model = model_with_bounds()
+    with pytest.raises(ValueError):
+        piecewise_linear_tanh(model.x, model.y, [-2, 0, 2], representation="BAD")
+
+
+def test_rejects_non_variables():
+    model = model_with_bounds()
+    with pytest.raises(TypeError):
+        piecewise_linear_tanh(0.5, model.y, [-2, 0, 2])
+
+
 @pytest.mark.parametrize("x", [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2])
 @pytest.mark.parametrize("sense", [pyo.minimize, pyo.maximize])
 def test_solver_enforces_interpolation(x, sense):
