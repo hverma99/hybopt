@@ -63,3 +63,9 @@ def test_solver_enforces_interpolation(x, sense):
     left = min(math.floor(x), 1)
     expected = math.tanh(left) + (x - left) * (math.tanh(left + 1) - math.tanh(left))
     assert pyo.value(model.y) == pytest.approx(expected, abs=1e-8)
+
+
+def test_rejects_reversed_variable_bounds():
+    model = model_with_bounds((2, -2))
+    with pytest.raises(ValueError, match="lower bound must not exceed"):
+        piecewise_linear_tanh(model.x, model.y, [-2, 0, 2])

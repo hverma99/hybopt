@@ -44,9 +44,7 @@ def piecewise_linear_tanh(
         raise ValueError("Breakpoints must be strictly increasing")
 
     lower, upper = x.bounds
-    if lower is None or upper is None or not all(
-        math.isfinite(bound) for bound in (lower, upper)
-    ):
+    if lower is None or upper is None or not all(math.isfinite(bound) for bound in (lower, upper)):
         raise ValueError("x must have finite lower and upper bounds")
     if lower > upper:
         raise ValueError("x lower bound must not exceed its upper bound")

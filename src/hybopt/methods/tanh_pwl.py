@@ -11,7 +11,7 @@ from hybopt.tanh_grid import tanh_grid
 
 
 def add_pwl(block, net, representation="DCC", segments=8):
-    """Use equal-width segments on each neuron’s interval bounds."""
+    """Use equal-width segments on the bounded interval of each neuron."""
     segments = positive_int(segments, "segments")
     if representation not in ("DCC", "SOS2"):
         raise ValueError("representation must be DCC or SOS2")
@@ -39,5 +39,6 @@ def add_pwl(block, net, representation="DCC", segments=8):
             neuron.z = pyo.Var(bounds=(lo, hi))
             block.links.add(neuron.z == affine)
             points = tanh_grid(lo, hi, segments)
-            neuron.curve = piecewise_linear_tanh(neuron.z, output, points,
-                                                 representation=representation)
+            neuron.curve = piecewise_linear_tanh(
+                neuron.z, output, points, representation=representation
+            )
