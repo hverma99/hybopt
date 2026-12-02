@@ -5,6 +5,7 @@ import pytest
 from hybopt.methods import METHODS, get_method
 from hybopt.methods.relu import bigm_ia, bigm_obbt, bigm_scaled, bigm_scaled_obbt
 from hybopt.methods.tanh import pq
+from hybopt.methods.tanh_pwl import add_pwl
 
 
 def test_registered_methods():
@@ -14,6 +15,7 @@ def test_registered_methods():
         "relu.bigm_scaled": bigm_scaled,
         "relu.bigm_scaled_obbt": bigm_scaled_obbt,
         "tanh.pq": pq,
+        "tanh.pwl": add_pwl,
     }
 
 
@@ -30,6 +32,7 @@ def test_unknown_method(key):
         "relu.bigm_scaled",
         "relu.bigm_scaled_obbt",
         "tanh.pq",
+        "tanh.pwl",
     ]
     available = re.escape(str(keys))
     with pytest.raises(KeyError, match=rf"unknown method .*; available: {available}"):

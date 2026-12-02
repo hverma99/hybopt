@@ -9,6 +9,7 @@ with the activation the method is for ("relu." or "tanh."). Keyword options of a
 
 from hybopt.methods.relu import bigm_ia, bigm_obbt, bigm_scaled, bigm_scaled_obbt
 from hybopt.methods.tanh import pq
+from hybopt.methods.tanh_pwl import add_pwl
 
 METHODS = {
     "relu.bigm_ia": bigm_ia,
@@ -16,6 +17,7 @@ METHODS = {
     "relu.bigm_scaled": bigm_scaled,
     "relu.bigm_scaled_obbt": bigm_scaled_obbt,
     "tanh.pq": pq,
+    "tanh.pwl": add_pwl,
 }
 
 
