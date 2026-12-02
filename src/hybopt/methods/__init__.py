@@ -8,7 +8,7 @@ with the activation the method is for ("relu." or "tanh.").
 
 from hybopt.methods.relu import bigm_ia
 
-from hybopt.methods.tanh import add_pwl
+from hybopt.methods.tanh_pwl import add_pwl
 
 METHODS = {"relu.bigm_ia": bigm_ia, "tanh.pwl": add_pwl}
 

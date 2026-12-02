@@ -2,12 +2,12 @@
 
 import math
 
-import numpy as np
 import pyomo.environ as pyo
 
 from hybopt.ann.checks import positive_int
 from hybopt.bounds import interval_bounds
 from hybopt.pwl import piecewise_linear_tanh
+from hybopt.tanh_grid import tanh_grid
 
 
 def add_pwl(block, net, representation="DCC", segments=8):
@@ -38,6 +38,6 @@ def add_pwl(block, net, representation="DCC", segments=8):
             block.add_component(f"neuron_{k}_{i}", neuron)
             neuron.z = pyo.Var(bounds=(lo, hi))
             block.links.add(neuron.z == affine)
-            points = np.linspace(lo, hi, segments + 1)
+            points = tanh_grid(lo, hi, segments)
             neuron.curve = piecewise_linear_tanh(neuron.z, output, points,
                                                  representation=representation)
