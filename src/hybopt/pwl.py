@@ -31,8 +31,9 @@ def piecewise_linear_tanh(
     """
     if not isinstance(x, VarData) or not isinstance(y, VarData):
         raise TypeError("x and y must be scalar Pyomo variables or indexed entries")
-    if representation not in ("DCC", "SOS2"):
-        raise ValueError("representation must be 'DCC' or 'SOS2'")
+    representations = ("SOS2", "DCC", "DLOG", "LOG", "CC", "MC", "INC", "BIGM_BIN", "BIGM_SOS1")
+    if representation not in representations:
+        raise ValueError(f"representation must be one of {representations}")
 
     points = [float(point) for point in breakpoints]
     if len(points) < 2:
