@@ -1,0 +1,27 @@
+"""
+Embedding methods by registry key; the keys are used across code, tests and benchmark tables.
+
+A method adds a network to a Pyomo block, ``method(block, net)``, with input variables x[0, i] within
+the network's box and output variables y[i], which ``hybopt.embed`` ties to the model. Each key starts
+with the activation the method is for ("relu." or "tanh.").
+"""
+
+from hybopt.methods.relu import bigm_ia
+
+from hybopt.methods.tanh import add_pwl
+
+METHODS = {"relu.bigm_ia": bigm_ia, "tanh.pwl": add_pwl}
+
+
+def get_method(key: str, activation: str):
+    """
+    The method registered as ``key``, after checking that it is made for ``activation`` networks.
+    """
+    if key not in METHODS:
+        raise KeyError(f"unknown method {key!r}; available: {sorted(METHODS)}")
+    method_activation = key.split(".")[0]
+    if method_activation != activation:
+        raise ValueError(
+            f"method {key!r} is for {method_activation} networks, but the network uses {activation}"
+        )
+    return METHODS[key]
