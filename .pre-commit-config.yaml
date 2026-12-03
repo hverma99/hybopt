@@ -1,6 +1,6 @@
 # Checks and fixes run by prek (or pre-commit, which reads the same file): `prek -a` runs every hook
 # on all files, `prek install` runs them on each commit. CI runs the same hooks in its Lint job.
-exclude: ^outputs/  # saved models, data and results are never rewritten
+exclude: ^(outputs|results)/  # saved models, data and results are never rewritten
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

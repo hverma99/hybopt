@@ -5,18 +5,25 @@ embed the network with the method, minimize its output over the input box with G
 one row: status, objective, best bound, gap, solve time, model size, the LP relaxation bound and
 neuron statistics.
 
-Results survive interruptions. Each finished run is written at once to its own file in
-<output>/runs/ (written to a temporary file, then renamed, so a crash never leaves half a row), and
-<output>/results.csv is rebuilt from them after every run. Rerunning the same command skips the runs
-that are done. A run during which the computer slept (lid closed) is not recorded, because its wall
-time includes the sleep; it is solved again.
+Results are organized by benchmark (the data a network was trained on, e.g. peaks), activation and
+method, with one CSV per method:
 
-<output>/protocol.json holds the settings, Gurobi version and git commit. Rerunning with different
-settings into the same folder is refused unless --force is given (the finished runs are then kept
-and the protocol is overwritten).
+    <output>/<benchmark>/<activation>/<method>.csv      one row per (network, Gurobi seed)
+    <output>/<benchmark>/<activation>/protocol.json
+
+where <method> is the registry key without its activation prefix (relu.bigm_ia -> bigm_ia.csv).
+
+Results survive interruptions. Each finished run is added to its CSV at once (the CSV is written to
+a temporary file, then renamed, so a crash never leaves half a file). Rerunning the same command
+skips the runs that are done. A run during which the computer slept (lid closed) is not recorded,
+because its wall time includes the sleep; it is solved again.
+
+protocol.json holds the settings, Gurobi version and git commit of the last invocation that solved
+something in that folder. Rerunning with different settings into a folder is refused unless --force
+is given; the finished runs are then kept, and the protocol is overwritten once new runs are added.
 
 Usage: python scripts/benchmark.py configs/benchmark_relu.yaml
-           --output outputs/relu/benchmark/<name> [--networks peaks__relu__h1x10__t0 ...] [--force]
+           [--output results] [--networks peaks__relu__h1x10__t0 ...] [--force]
 """
 
 import argparse
@@ -74,8 +81,31 @@ def wall_seconds() -> float:
     return time.time()
 
 
-def run_name(network: str, method: str, seed: int) -> str:
-    return f"{network}__{method}__s{seed}"
+def results_folder(output: Path, network: str) -> Path:
+    """<output>/<benchmark>/<activation>/ for a network named <benchmark>__<activation>__..."""
+    benchmark, activation, *_ = network.split("__")
+    return output / benchmark / activation
+
+
+def results_path(output: Path, network: str, method: str) -> Path:
+    """<output>/<benchmark>/<activation>/<method key without the activation prefix>.csv"""
+    return results_folder(output, network) / f"{method.split('.', 1)[-1]}.csv"
+
+
+def read_results(path: Path) -> pd.DataFrame:
+    """The rows of a method's CSV (empty if it does not exist yet)."""
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path, keep_default_na=False, na_values=[""])
+
+
+def add_row(path: Path, row: dict) -> pd.DataFrame:
+    """Add one run to a method's CSV, sorted by network size, network and seed."""
+    frame = pd.DataFrame([*read_results(path).to_dict("records"), row])
+    frame = frame.sort_values(["depth", "width", "network", "gurobi_seed"], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_atomically(path, frame.to_csv(index=False))
+    return frame
 
 
 def write_atomically(path: Path, text: str) -> None:
@@ -223,51 +253,21 @@ def run_one(folder: Path, method: str, seed: int, config: dict) -> dict | None:
     }
 
 
-def collect(output: Path) -> pd.DataFrame:
-    """results.csv rebuilt from every finished run."""
-    rows = [json.loads(path.read_text()) for path in sorted((output / "runs").glob("*.json"))]
-    frame = pd.DataFrame(rows)
-    if not frame.empty:
-        frame = frame.sort_values(["depth", "width", "function", "method", "gurobi_seed"])
-    write_atomically(output / "results.csv", frame.to_csv(index=False))
-    return frame
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("config", type=Path, help="e.g. configs/benchmark_relu.yaml")
-    parser.add_argument("--output", type=Path, required=True, help="folder for the results")
+    parser.add_argument(
+        "--output", type=Path, default=Path("results"), help="results root (default: results)"
+    )
     parser.add_argument("--networks", nargs="+", help="only these network folder names")
     parser.add_argument("--force", action="store_true", help="accept a changed protocol")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 
     config = yaml.safe_load(args.config.read_text())
-    (args.output / "runs").mkdir(parents=True, exist_ok=True)
     settings = protocol(config)
-    protocol_path = args.output / "protocol.json"
-    if protocol_path.exists():
-        saved = json.loads(protocol_path.read_text())
-        if saved["settings"] != settings and not args.force:
-            raise SystemExit(
-                f"{protocol_path} has different settings {saved['settings']}; use a new --output "
-                "or rerun with --force"
-            )
-    write_atomically(
-        protocol_path,
-        json.dumps(
-            {
-                "settings": settings,
-                "config": config,
-                "git_commit": git_commit(),
-                "machine": f"{cpu_name()} ({platform.machine()}, {os.cpu_count()} cores)",
-                "python": platform.python_version(),
-            },
-            indent=2,
-        ),
-    )
 
     folders = sorted(path.parent for path in Path(config["models"]).glob("*/meta.json"))
     if args.networks:
@@ -287,20 +287,49 @@ def main() -> None:
         for method in config["methods"]
         for seed in config["seeds"]
     ]
-    done = {path.stem for path in (args.output / "runs").glob("*.json")}
-    remaining = [run for run in todo if run_name(run[0].name, run[1], run[2]) not in done]
+    done = set()
+    for path in {results_path(args.output, folder.name, method) for folder, method, _ in todo}:
+        frame = read_results(path)
+        if not frame.empty:
+            done |= set(zip(frame["network"], frame["method"], frame["gurobi_seed"], strict=True))
+    remaining = [(f, m, s) for f, m, s in todo if (f.name, m, s) not in done]
     log.info(
         "%d runs in total, %d done, %d to go", len(todo), len(todo) - len(remaining), len(remaining)
     )
+
+    # every results folder of this invocation must have the same settings; those that get new
+    # runs record this invocation's protocol
+    touched = {results_folder(args.output, folder.name) for folder, _, _ in todo}
+    for results in sorted(touched):
+        protocol_path = results / "protocol.json"
+        if protocol_path.exists():
+            saved = json.loads(protocol_path.read_text())
+            if saved["settings"] != settings and not args.force:
+                raise SystemExit(
+                    f"{protocol_path} has different settings {saved['settings']}; use a new "
+                    "--output or rerun with --force"
+                )
+    for results in sorted({results_folder(args.output, folder.name) for folder, _, _ in remaining}):
+        results.mkdir(parents=True, exist_ok=True)
+        write_atomically(
+            results / "protocol.json",
+            json.dumps(
+                {
+                    "settings": settings,
+                    "config": config,
+                    "git_commit": git_commit(),
+                    "machine": f"{cpu_name()} ({platform.machine()}, {os.cpu_count()} cores)",
+                    "python": platform.python_version(),
+                },
+                indent=2,
+            ),
+        )
 
     for count, (folder, method, seed) in enumerate(remaining, start=1):
         row = None
         while row is None:
             row = run_one(folder, method, seed, config)
-        write_atomically(
-            args.output / "runs" / f"{run_name(folder.name, method, seed)}.json", json.dumps(row)
-        )
-        collect(args.output)
+        add_row(results_path(args.output, folder.name, method), row)
         log.info(
             "[%d/%d] %s %s seed %d: %s, objective %.6g, bound %.6g, %.1f s",
             count,
@@ -313,8 +342,7 @@ def main() -> None:
             row["best_bound"],
             row["solve_seconds"],
         )
-    collect(args.output)
-    log.info("all %d runs done; results in %s", len(todo), args.output / "results.csv")
+    log.info("all %d runs done; results in %s", len(todo), args.output)
 
 
 if __name__ == "__main__":
