@@ -1,4 +1,5 @@
-"""scripts/benchmark.py on small saved networks: results, resuming, protocol and sleep checks."""
+"""scripts/benchmark.py on small saved networks: results, resuming, protocol and sleep checks;
+the layout of the committed results."""
 
 import importlib.util
 import json
@@ -31,6 +32,11 @@ CONFIG = {
 }
 
 
+def read_all(output: Path) -> pd.DataFrame:
+    """Every method's CSV under a results root, as one frame."""
+    return pd.concat([pd.read_csv(path) for path in sorted(output.glob("*/*/*.csv"))])
+
+
 def load_script():
     spec = importlib.util.spec_from_file_location("benchmark_script", SCRIPT)
     module = importlib.util.module_from_spec(spec)
@@ -61,8 +67,12 @@ def config_path(tmp_path) -> Path:
 def test_records_one_row_per_network_method_and_seed(config_path, tmp_path):
     output = tmp_path / "study"
     run(config_path, output, "--networks", *NETWORKS)
-    results = pd.read_csv(output / "results.csv")
-    assert len(results) == 8 and len(list((output / "runs").glob("*.json"))) == 8
+    # results/<benchmark>/<activation>/<method>.csv
+    csvs = {path.relative_to(output).as_posix() for path in output.glob("*/*/*.csv")}
+    methods = [method.split(".")[1] for method in RELU_METHODS]
+    assert csvs == {f"{b}/relu/{m}.csv" for b in ("peaks", "himmelblau") for m in methods}
+    results = read_all(output)
+    assert len(results) == 8
     assert set(results["method"]) == set(RELU_METHODS)
     assert (results["status"] == "optimal").all()
     # the solver's objective is the network's value at the solution, and all methods agree, up to
@@ -73,7 +83,8 @@ def test_records_one_row_per_network_method_and_seed(config_path, tmp_path):
     assert (results["lp_relaxation_bound"] <= results["objective"] + 1e-6).all()
     assert (results["n_binaries"] > 0).all() and (results["solve_seconds"] >= 0).all()
     assert results["mean_big_m"].notna().all()  # every ReLU method has its bounds in METHOD_BOUNDS
-    protocol = json.loads((output / "protocol.json").read_text())
+    protocol = json.loads((output / "peaks" / "relu" / "protocol.json").read_text())
+    assert (output / "himmelblau" / "relu" / "protocol.json").exists()
     assert protocol["settings"]["time_limit"] == 60 and protocol["settings"]["threads"] == 1
     assert ".princeton.edu" not in protocol["machine"]  # no host name
 
@@ -82,23 +93,30 @@ def test_records_one_row_per_network_method_and_seed(config_path, tmp_path):
 def test_rerun_skips_finished_runs(config_path, tmp_path):
     output = tmp_path / "study"
     run(config_path, output, "--networks", NETWORKS[0])
-    first = (output / "runs" / f"{NETWORKS[0]}__relu.bigm_ia__s0.json").read_text()
+    peaks = output / "peaks" / "relu"
+    first = {path.name: path.read_text() for path in peaks.iterdir()}  # the CSVs and protocol
     result = run(config_path, output, "--networks", *NETWORKS)
     assert "8 runs in total, 4 done, 4 to go" in result.stderr
-    assert (output / "runs" / f"{NETWORKS[0]}__relu.bigm_ia__s0.json").read_text() == first
-    assert len(pd.read_csv(output / "results.csv")) == 8
+    assert {path.name: path.read_text() for path in peaks.iterdir()} == first  # nothing rerun
+    assert len(read_all(output)) == 8
 
 
 @pytest.mark.slow
-def test_changed_settings_are_refused(config_path, tmp_path):
+def test_changed_settings_are_refused(tmp_path):
     output = tmp_path / "study"
-    run(config_path, output, "--networks", NETWORKS[0])
+    first = tmp_path / "first.yaml"
+    first.write_text(yaml.safe_dump({**CONFIG, "methods": ["relu.bigm_ia"]}))
+    run(first, output, "--networks", NETWORKS[0])
     changed = tmp_path / "changed.yaml"
     changed.write_text(yaml.safe_dump({**CONFIG, "time_limit": 30}))
     result = run(changed, output, "--networks", NETWORKS[0], check=False)
     assert result.returncode != 0 and "different settings" in result.stderr
+    protocol_path = output / "peaks" / "relu" / "protocol.json"
+    assert json.loads(protocol_path.read_text())["settings"]["time_limit"] == 60
+    # with --force the new runs are made, and the protocol records the settings they used
     run(changed, output, "--networks", NETWORKS[0], "--force")
-    assert json.loads((output / "protocol.json").read_text())["settings"]["time_limit"] == 30
+    assert json.loads(protocol_path.read_text())["settings"]["time_limit"] == 30
+    assert len(read_all(output)) == len(RELU_METHODS)
 
 
 @pytest.mark.slow
@@ -141,7 +159,7 @@ def test_runs_every_network_in_the_models_folder(tmp_path):
     config_path = tmp_path / "benchmark.yaml"
     config_path.write_text(yaml.safe_dump({**CONFIG, "models": str(models)}))
     run(config_path, tmp_path / "study")
-    assert len(pd.read_csv(tmp_path / "study" / "results.csv")) == len(RELU_METHODS)
+    assert len(read_all(tmp_path / "study")) == len(RELU_METHODS)
 
 
 def test_a_run_without_a_solution():
@@ -178,11 +196,31 @@ def test_unknown_methods_get_no_neuron_statistics():
     assert all(np.isnan(value) for value in statistics.values())
 
 
-def test_collect_without_runs(tmp_path):
+def test_rows_are_added_in_order(tmp_path):
     script = load_script()
-    (tmp_path / "runs").mkdir()
-    assert script.collect(tmp_path).empty
-    assert (tmp_path / "results.csv").exists()
+    path = script.results_path(tmp_path, "peaks__relu__h1x10__t0", "relu.bigm_ia")
+    assert path == tmp_path / "peaks" / "relu" / "bigm_ia.csv"
+    assert script.read_results(path).empty
+    for depth, width in [(2, 10), (1, 20), (1, 10)]:
+        row = {"network": f"h{depth}x{width}", "depth": depth, "width": width, "gurobi_seed": 0}
+        script.add_row(path, {**row, "x": ""})  # "" is a run without a solution
+    frame = script.read_results(path)
+    assert list(zip(frame["depth"], frame["width"], strict=True)) == [(1, 10), (1, 20), (2, 10)]
+    assert frame["x"].isna().all() and "nan" not in path.read_text()
+
+
+def test_committed_results_match_their_folders():
+    # each results/<benchmark>/<activation>/<method>.csv holds only that benchmark, activation
+    # and method, once per network and seed, next to a protocol.json
+    csvs = sorted((ROOT / "results").glob("*/*/*.csv"))
+    assert csvs
+    for path in csvs:
+        frame = pd.read_csv(path)
+        benchmark, activation = path.parent.parent.name, path.parent.name
+        assert set(frame["function"]) == {benchmark} and set(frame["activation"]) == {activation}
+        assert set(frame["method"]) == {f"{activation}.{path.stem}"}
+        assert not frame.duplicated(["network", "gurobi_seed"]).any()
+        assert (path.parent / "protocol.json").exists()
 
 
 def test_awake_clock_with_and_without_an_uptime_clock(monkeypatch):

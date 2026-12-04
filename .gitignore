@@ -9,8 +9,8 @@ repo-outline.md
 
 /.claude
 
-# Benchmark logs (Gurobi progress output; every result is in runs/ and results.csv)
-/outputs/*/benchmark/*/run.log
+# Benchmark logs (Gurobi progress output; every result is in the CSVs)
+/results/**/*.log
 
 # Python
 /.venv/

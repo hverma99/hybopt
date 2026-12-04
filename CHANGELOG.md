@@ -14,7 +14,8 @@ All notable changes to hybopt are documented here. The format follows
 - `scripts/benchmark.py`: a resumable runtime study of the ReLU methods with Gurobi (one row per
   network, method and seed; finished runs are kept across interruptions), and its results for
   `relu.bigm_ia`, `relu.bigm_obbt`, `relu.bigm_scaled` and `relu.bigm_scaled_obbt` on all 60 trained
-  ReLU networks in `outputs/relu/benchmark/gurobi_t3000_th6/`.
+  ReLU networks, in `results/<benchmark>/<activation>/<method>.csv` (one CSV per method; the
+  columns are explained in `results/README.md`).
 
 ### Changed
 
