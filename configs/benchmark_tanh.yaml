@@ -1,0 +1,15 @@
+# Runtime study of the tanh methods, with the protocol of the ReLU study (configs/benchmark_relu.yaml):
+# minimize the output of every trained tanh network over its input box, once per (network, method,
+# Gurobi seed).
+
+# Folder with the trained networks (one subfolder with model.pt + meta.json per network).
+models: outputs/tanh/models
+
+# Registry keys of the methods to run (the exact methods T1-T4 are not implemented yet).
+# tanh.pq runs with its defaults (tol=0.02, max_pieces=12).
+methods: [tanh.pq]
+
+# Gurobi settings for every solve; everything else is left at Gurobi's defaults.
+time_limit: 3000  # seconds per solve
+threads: 6
+seeds: [0]  # Gurobi's Seed parameter; more seeds measure performance variability
