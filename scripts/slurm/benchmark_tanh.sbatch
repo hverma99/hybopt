@@ -1,27 +1,28 @@
 #!/bin/bash
-# Runtime study of the tanh methods on Princeton's Adroit cluster: one array task per benchmark, so
-# each task writes only results/<benchmark>/tanh/ and the solves within a task run one at a time, as
-# in the ReLU study. Submit from the project root after `uv sync --extra gurobi`:
+# Runtime study of the tanh methods on Princeton's Adroit cluster: one array task per network (60).
+# Each task writes its own results-parts/<network>/<benchmark>/tanh/ folder, so no two tasks touch the
+# same CSV; merge them into results/ afterwards (one CSV per benchmark and method, rows sorted as
+# scripts/benchmark.py sorts them). Submit from the project root after `uv sync --extra gurobi`:
 #
-#     sbatch scripts/slurm/benchmark_tanh.sbatch
+#     mkdir -p results-parts && sbatch scripts/slurm/benchmark_tanh.sbatch
 #
-# Rerunning resumes: scripts/benchmark.py skips the runs already in the CSVs.
+# Resubmitting resumes: scripts/benchmark.py skips the runs already in a task's CSV.
 #SBATCH --job-name=hybopt-tanh
-#SBATCH --array=0-2
+#SBATCH --array=0-59
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=6
-#SBATCH --mem=32G
-#SBATCH --time=24:00:00
+#SBATCH --mem=16G
+#SBATCH --time=02:00:00
 #SBATCH --constraint=skylake
-#SBATCH --output=results/slurm-%A_%a.log
+#SBATCH --output=results-parts/slurm-%A_%a.log
 
 set -euo pipefail
-BENCHMARKS=(peaks ackley himmelblau)
-benchmark=${BENCHMARKS[$SLURM_ARRAY_TASK_ID]}
 
 # The cluster's Gurobi license (what `module load gurobi/13.0.0` sets); gurobipy comes from the venv.
 export GRB_LICENSE_FILE=/usr/licensed/gurobi/license/gurobi.lic
 
-networks=$(cd outputs/tanh/models && ls -d "${benchmark}"__tanh__*)
-.venv/bin/python scripts/benchmark.py configs/benchmark_tanh.yaml --networks $networks
+networks=($(cd outputs/tanh/models && ls -d *__tanh__*/ | tr -d /))
+network=${networks[$SLURM_ARRAY_TASK_ID]}
+.venv/bin/python scripts/benchmark.py configs/benchmark_tanh.yaml \
+    --output "results-parts/$network" --networks "$network"
