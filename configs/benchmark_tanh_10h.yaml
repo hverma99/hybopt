@@ -1,0 +1,15 @@
+# Extended runtime study of tanh.pq: the networks that hit the 3000 s time limit of
+# configs/benchmark_tanh.yaml, solved again with a 10 h limit (networks listed in
+# configs/benchmark_tanh_10h_networks.txt); everything else as in configs/benchmark_tanh.yaml.
+
+# Folder with the trained networks (one subfolder with model.pt + meta.json per network).
+models: outputs/tanh/models
+
+# Registry keys of the methods to run (the exact methods T1-T4 are not implemented yet).
+# tanh.pq runs with its defaults (tol=0.02, max_pieces=12).
+methods: [tanh.pq]
+
+# Gurobi settings for every solve; everything else is left at Gurobi's defaults.
+time_limit: 36000  # seconds per solve (10 h)
+threads: 6
+seeds: [0]  # Gurobi's Seed parameter; more seeds measure performance variability
