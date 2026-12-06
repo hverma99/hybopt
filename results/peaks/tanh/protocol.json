@@ -1,0 +1,24 @@
+{
+  "settings": {
+    "models": "outputs/tanh/models",
+    "time_limit": 3000,
+    "threads": 6,
+    "solver": "gurobi_persistent",
+    "gurobi_version": "13.0.3",
+    "other_gurobi_parameters": "defaults"
+  },
+  "config": {
+    "models": "outputs/tanh/models",
+    "methods": [
+      "tanh.pq"
+    ],
+    "time_limit": 3000,
+    "threads": 6,
+    "seeds": [
+      0
+    ]
+  },
+  "git_commit": "e3c05595e612d87ae8c54f08e33693532cae0aed",
+  "machine": "x86_64 (x86_64, 32 cores)",
+  "python": "3.12.15"
+}
