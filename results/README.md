@@ -107,8 +107,8 @@ which stay the ones to compare with the ReLU study; add `extended/` explicitly t
   `sbatch --array=0-27 --time=11:00:00 --mem=32G scripts/slurm/benchmark_tanh.sbatch configs/benchmark_tanh_10h.yaml configs/benchmark_tanh_10h_networks.txt`.
 - **Newly optimal (8):** Ackley h3x20; Himmelblau h2x50, h3x20, h3x30, h3x40, h4x10; Peaks h3x20,
   h4x10, in 1.4–9.8 h. With the 3000 s run, 40 of the 60 tanh networks are solved within 10 h.
-- **Still at the limit (20):** Ackley h3x30–h3x50 and all of h4x20–h4x50 except as listed above,
-  Himmelblau h3x50 and h4x20–h4x50, Peaks h3x30–h3x50 and h4x20–h4x50. 12 of them found no
+- **Still at the limit (20):** Ackley h3x30–h3x50 and h4x10–h4x50 (8), Himmelblau h3x50 and
+  h4x20–h4x50 (5), Peaks h3x30–h3x50 and h4x20–h4x50 (7). 12 of them found no
   solution (Ackley h4x20, h4x30, h4x40, h4x50; Himmelblau h3x50, h4x20, h4x30, h4x40, h4x50;
   Peaks h3x50, h4x30, h4x50). On the 4-layer networks the bound barely moved in the extra 9 h
   (e.g. Ackley h4x50 −1.663 → −1.663, Himmelblau h4x50 −573.6 → −571.8): for these the time limit
