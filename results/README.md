@@ -6,7 +6,9 @@ A benchmark is the function (or data set) the networks were trained on.
 ```
 results/
 └── <benchmark>/                 peaks, ackley, himmelblau
-    └── <activation>/            relu (tanh to come)
+    └── <activation>/            relu, tanh
+└── extended/                    longer time limits for the runs that hit 3000 s (below)
+    └── <benchmark>/<activation>/<method>.csv
         ├── protocol.json        settings, config, Gurobi and Python version, machine, git commit
         └── <method>.csv         one row per network and Gurobi seed
 ```
@@ -54,6 +56,65 @@ not committed.
   AC power otherwise.
 - **Variability:** each solve ran once with one seed, and times of hard instances vary between
   seeds, so small differences between methods are not significant.
+
+## tanh runtime study (`tanh.pq`)
+
+| Method | Key | CSV | Run | Optimal / time limit | Total time |
+|---|---|---|---|---|---|
+| piecewise-quadratic relaxation | `tanh.pq` | `pq.csv` | 2026-12-05, 12:23–16:08 | 32 / 28 | 25.80 h |
+
+- **Networks:** every saved tanh network in `outputs/tanh/models/`: 20 per benchmark (1–4 hidden
+  layers × 10–50 neurons), 60 in all, so each `pq.csv` has 20 rows.
+- **Settings:** the protocol of the ReLU study (`configs/benchmark_tanh.yaml`): Gurobi 13.0.3, 3000 s
+  time limit, 6 threads, Gurobi seed 0, all other parameters at their defaults; `tanh.pq` with its
+  defaults (`tol=0.02`, `max_pieces=12`; `max_pieces` stopped the bisection before `tol` on every
+  network, with the widest band about 0.023). Run on Princeton's Adroit cluster with
+  `scripts/slurm/benchmark_tanh.sbatch`: one Slurm array task per network, each with 6 cores of an
+  Intel Xeon Gold 6226R (2.9 GHz) node (`--constraint=skylake`), Python 3.12.15. The tasks ran
+  side by side (times in US Eastern) and were merged into one CSV per benchmark; total time is
+  `solve_seconds` + `build_seconds` over all 60 networks. `protocol.json` names the machine only as
+  `x86_64`, because `scripts/benchmark.py` reads the processor name on macOS only. The hardware
+  differs from the ReLU study (Apple M4), so compare times across the two activations with care.
+- **Time limits:** every network with 3 or 4 hidden layers except h3x10 hit the time limit, on
+  every benchmark, and so did Himmelblau h2x50. 18 of the 28 found no solution at all (empty
+  `objective` and `x`), and their `best_bound` is far below the networks' minima.
+- **A relaxation, not an exact method:** `tanh.pq` encloses tanh in convex quadratic bands, so
+  `objective` is the minimum of the relaxation and `best_bound` is a valid lower bound on the
+  network's minimum, while `network_value_at_x` is the network at the relaxation's minimizer (an
+  upper bound on the minimum). Unlike for the ReLU methods, `objective` and `network_value_at_x`
+  differ. For the optimal runs, `network_value_at_x` − `objective` is 0.02–0.50 on Ackley,
+  0.12–0.45 on Peaks and 12–25 on Himmelblau, whose outputs range over hundreds, so the band width
+  of 0.02 in tanh is multiplied by large output weights.
+- **Columns:** `lp_relaxation_bound` is the minimum with the binaries relaxed (a convex QCP here,
+  not an LP); `n_stably_active`, `n_stably_inactive` and `mean_big_m` are empty, since they are
+  defined for the ReLU big-M encodings only.
+- **Variability:** each solve ran once with one seed, as in the ReLU study.
+
+## Extended tanh study (`tanh.pq`, 10 h)
+
+The 28 tanh networks that hit the 3000 s limit, solved again with a 36000 s (10 h) limit, in
+`extended/<benchmark>/tanh/pq.csv` (same columns). The glob above reads only the 3000 s results,
+which stay the ones to compare with the ReLU study; add `extended/` explicitly to use these.
+
+| Method | Key | CSV | Run | Optimal / time limit | Total time |
+|---|---|---|---|---|---|
+| piecewise-quadratic relaxation | `tanh.pq` | `extended/*/tanh/pq.csv` | 2026-12-05 20:25 to 2026-12-07 04:51 | 8 / 20 | 236.22 h |
+
+- **Settings:** `configs/benchmark_tanh_10h.yaml` (as `configs/benchmark_tanh.yaml` but
+  `time_limit: 36000`) on the networks in `configs/benchmark_tanh_10h_networks.txt`; same hardware
+  and Python as the 3000 s run (skylake nodes of Adroit, 6 cores, 32 GB per task; the largest used
+  21 GB), one Slurm array task per network:
+  `sbatch --array=0-27 --time=11:00:00 --mem=32G scripts/slurm/benchmark_tanh.sbatch configs/benchmark_tanh_10h.yaml configs/benchmark_tanh_10h_networks.txt`.
+- **Newly optimal (8):** Ackley h3x20; Himmelblau h2x50, h3x20, h3x30, h3x40, h4x10; Peaks h3x20,
+  h4x10, in 1.4–9.8 h. With the 3000 s run, 40 of the 60 tanh networks are solved within 10 h.
+- **Still at the limit (20):** Ackley h3x30–h3x50 and h4x10–h4x50 (8), Himmelblau h3x50 and
+  h4x20–h4x50 (5), Peaks h3x30–h3x50 and h4x20–h4x50 (7). 12 of them found no
+  solution (Ackley h4x20, h4x30, h4x40, h4x50; Himmelblau h3x50, h4x20, h4x30, h4x40, h4x50;
+  Peaks h3x50, h4x30, h4x50). On the 4-layer networks the bound barely moved in the extra 9 h
+  (e.g. Ackley h4x50 −1.663 → −1.663, Himmelblau h4x50 −573.6 → −571.8): for these the time limit
+  is not what holds `tanh.pq` back.
+- **Incumbents:** where both runs found one, the 10 h incumbent is better, often much (Himmelblau
+  h3x40 91.3 → −6.1); the caveats on `objective` vs. `network_value_at_x` above still apply.
 
 ## Columns
 

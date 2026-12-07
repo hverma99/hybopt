@@ -35,3 +35,6 @@ __pycache__/
 .coverage.*
 coverage.xml
 /htmlcov/
+
+# Per-network benchmark output of the Slurm array jobs (merged into results/)
+/results-parts/

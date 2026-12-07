@@ -16,6 +16,13 @@ All notable changes to hybopt are documented here. The format follows
   `relu.bigm_ia`, `relu.bigm_obbt`, `relu.bigm_scaled` and `relu.bigm_scaled_obbt` on all 60 trained
   ReLU networks, in `results/<benchmark>/<activation>/<method>.csv` (one CSV per method; the
   columns are explained in `results/README.md`).
+- Results of `tanh.pq` on all 60 trained tanh networks with the same protocol, in
+  `results/<benchmark>/tanh/pq.csv`, run on the Adroit cluster with
+  `configs/benchmark_tanh.yaml` and `scripts/slurm/benchmark_tanh.sbatch` (one Slurm array task per
+  network).
+- The 28 tanh networks that hit 3000 s, solved again with a 10 h limit
+  (`configs/benchmark_tanh_10h.yaml`), in `results/extended/<benchmark>/tanh/pq.csv`;
+  `scripts/slurm/benchmark_tanh.sbatch` takes an optional config and list of networks.
 
 ### Changed
 
