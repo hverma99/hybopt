@@ -7,6 +7,8 @@ A benchmark is the function (or data set) the networks were trained on.
 results/
 └── <benchmark>/                 peaks, ackley, himmelblau
     └── <activation>/            relu, tanh
+└── extended/                    longer time limits for the runs that hit 3000 s (below)
+    └── <benchmark>/<activation>/<method>.csv
         ├── protocol.json        settings, config, Gurobi and Python version, machine, git commit
         └── <method>.csv         one row per network and Gurobi seed
 ```
@@ -87,6 +89,32 @@ not committed.
   not an LP); `n_stably_active`, `n_stably_inactive` and `mean_big_m` are empty, since they are
   defined for the ReLU big-M encodings only.
 - **Variability:** each solve ran once with one seed, as in the ReLU study.
+
+## Extended tanh study (`tanh.pq`, 10 h)
+
+The 28 tanh networks that hit the 3000 s limit, solved again with a 36000 s (10 h) limit, in
+`extended/<benchmark>/tanh/pq.csv` (same columns). The glob above reads only the 3000 s results,
+which stay the ones to compare with the ReLU study; add `extended/` explicitly to use these.
+
+| Method | Key | CSV | Run | Optimal / time limit | Total time |
+|---|---|---|---|---|---|
+| piecewise-quadratic relaxation | `tanh.pq` | `extended/*/tanh/pq.csv` | 2026-12-05 20:25 to 2026-12-07 04:51 | 8 / 20 | 236.22 h |
+
+- **Settings:** `configs/benchmark_tanh_10h.yaml` (as `configs/benchmark_tanh.yaml` but
+  `time_limit: 36000`) on the networks in `configs/benchmark_tanh_10h_networks.txt`; same hardware
+  and Python as the 3000 s run (skylake nodes of Adroit, 6 cores, 32 GB per task; the largest used
+  21 GB), one Slurm array task per network:
+  `sbatch --array=0-27 --time=11:00:00 --mem=32G scripts/slurm/benchmark_tanh.sbatch configs/benchmark_tanh_10h.yaml configs/benchmark_tanh_10h_networks.txt`.
+- **Newly optimal (8):** Ackley h3x20; Himmelblau h2x50, h3x20, h3x30, h3x40, h4x10; Peaks h3x20,
+  h4x10, in 1.4–9.8 h. With the 3000 s run, 40 of the 60 tanh networks are solved within 10 h.
+- **Still at the limit (20):** Ackley h3x30–h3x50 and all of h4x20–h4x50 except as listed above,
+  Himmelblau h3x50 and h4x20–h4x50, Peaks h3x30–h3x50 and h4x20–h4x50. 12 of them found no
+  solution (Ackley h4x20, h4x30, h4x40, h4x50; Himmelblau h3x50, h4x20, h4x30, h4x40, h4x50;
+  Peaks h3x50, h4x30, h4x50). On the 4-layer networks the bound barely moved in the extra 9 h
+  (e.g. Ackley h4x50 −1.663 → −1.663, Himmelblau h4x50 −573.6 → −571.8): for these the time limit
+  is not what holds `tanh.pq` back.
+- **Incumbents:** where both runs found one, the 10 h incumbent is better, often much (Himmelblau
+  h3x40 91.3 → −6.1); the caveats on `objective` vs. `network_value_at_x` above still apply.
 
 ## Columns
 
