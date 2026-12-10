@@ -1,0 +1,1 @@
+{"network": "ackley__tanh__h1x10__t0", "segments": 8, "method": "dcc", "status": 2, "runtime": 0.21328496932983398, "lower_bound": 2.998083739983349, "gap": 0, "objective": 2.998083739983349, "x": [0, 0], "nn_output": 2.998083739983449, "benchmark_output": 0.0}

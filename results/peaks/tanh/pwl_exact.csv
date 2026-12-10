@@ -1,0 +1,2 @@
+network,function,activation,depth,width,train_seed,method,gurobi_seed,status,objective,best_bound,gap,solve_seconds,build_seconds,nodes,lp_relaxation_bound,n_variables,n_constraints,n_binaries,n_hidden_neurons,n_stably_active,n_stably_inactive,mean_big_m,x,network_value_at_x,finished_at
+peaks__tanh__h1x10__t0,peaks,tanh,1,10,0,tanh.exact,,optimal,-6.0519727396957101,-6.052107699017693,,0.089164972305297852,,,,,,,10,,,,"[0.25289064139386075, -1.7175258946351193]",,

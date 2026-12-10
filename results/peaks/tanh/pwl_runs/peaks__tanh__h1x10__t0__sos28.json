@@ -1,0 +1,1 @@
+{"network": "peaks__tanh__h1x10__t0", "segments": 8, "method": "sos2", "status": 2, "runtime": 0.13811302185058594, "lower_bound": -6.0741916776401155, "gap": 0, "objective": -6.074191677640116, "x": [0.27281630039872007, -1.728597080935406], "nn_output": -6.0485075773514465, "benchmark_output": -6.371891926645391}

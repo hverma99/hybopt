@@ -1,0 +1,1 @@
+{"network": "himmelblau__tanh__h1x10__t0", "segments": 16, "method": "dcc", "status": 2, "runtime": 0.5453588962554932, "lower_bound": -1.2156203080164687, "gap": 0, "objective": -1.2156203080163956, "x": [3.4031408042846665, -1.7330519176368095], "nn_output": -2.051955480116021, "benchmark_output": 1.6784893653069552}
