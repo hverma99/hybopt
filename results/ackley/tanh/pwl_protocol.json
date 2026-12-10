@@ -22,7 +22,7 @@
       "tanh.pwl_dcc_16",
       "tanh.pwl_dcc_4",
       "tanh.pwl_dcc_8",
-      "tanh.exact",
+      "tanh.pwl_exact",
       "tanh.pwl_sos2_16",
       "tanh.pwl_sos2_4",
       "tanh.pwl_sos2_8"

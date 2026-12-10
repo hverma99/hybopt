@@ -145,7 +145,7 @@ which stay the ones to compare with the ReLU study; add `extended/` explicitly t
 The PWL runtime CSVs share the columns above with `pq.csv`. Each benchmark has
 one file per encoding and segment count, named `pwl_<encoding>_<segments>.csv`,
 and an exact nonlinear baseline in `pwl_exact.csv`. The `method` column identifies
-the study variant (for example, `tanh.pwl_sos2_4` or `tanh.exact`). Fields missing
+the study variant (for example, `tanh.pwl_sos2_4` or `tanh.pwl_exact`). Fields missing
 from the original summaries are blank. The original pilot records, including
 the benchmark-function value at the solution, are in `pwl_runs/` for
 [Ackley](ackley/tanh/), [Himmelblau](himmelblau/tanh/), and [Peaks](peaks/tanh/).
