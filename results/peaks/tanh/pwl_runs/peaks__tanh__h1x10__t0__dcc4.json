@@ -1,0 +1,1 @@
+{"network": "peaks__tanh__h1x10__t0", "segments": 4, "method": "dcc", "status": 2, "runtime": 0.21840810775756836, "lower_bound": -3.756884129353766, "gap": 0, "objective": -3.7568841293537645, "x": [0.3820917955454665, -2], "nn_output": -5.509421035726829, "benchmark_output": -4.7048902364031875}

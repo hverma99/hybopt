@@ -1,0 +1,55 @@
+{
+  "settings": {
+    "models": "outputs/tanh/models",
+    "time_limit": 3000,
+    "threads": 2,
+    "solver": "gurobi",
+    "gurobi_version": "13.0.0",
+    "gurobi_build": "v13.0.0rc1",
+    "other_gurobi_parameters": {
+      "pwl_and_fixed_input": {
+        "JSONSolDetail": 1
+      }
+    }
+  },
+  "config": {
+    "models": "outputs/tanh/models",
+    "function": "himmelblau",
+    "networks": [
+      "himmelblau__tanh__h1x10__t0"
+    ],
+    "methods": [
+      "tanh.pwl_dcc_16",
+      "tanh.pwl_dcc_4",
+      "tanh.pwl_dcc_8",
+      "tanh.pwl_exact",
+      "tanh.pwl_sos2_16",
+      "tanh.pwl_sos2_4",
+      "tanh.pwl_sos2_8"
+    ],
+    "time_limit": 3000,
+    "threads": 2,
+    "seeds": null,
+    "pwl": {
+      "encodings": [
+        "dcc",
+        "sos2"
+      ],
+      "segments": [
+        4,
+        8,
+        16
+      ],
+      "knots": "Uniform over each neuron's interval-arithmetic preactivation bounds",
+      "knot_values": "Exact tanh values"
+    },
+    "exact_baseline": "Native nonlinear constraints using tanh(z) = 2 logistic(2z) - 1",
+    "accuracy": {
+      "input_rows_per_network": 64,
+      "sample": "First raw rows of the saved dataset"
+    }
+  },
+  "git_commit": null,
+  "machine": "Apple M1 (mac64[arm], 8 physical cores, 8 logical processors, Darwin 25.5.0)",
+  "python": null
+}
