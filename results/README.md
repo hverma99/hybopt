@@ -5,12 +5,15 @@ A benchmark is the function (or data set) the networks were trained on.
 
 ```
 results/
-└── <benchmark>/                 peaks, ackley, himmelblau
-    └── <activation>/            relu, tanh
+├── <benchmark>/                 peaks, ackley, himmelblau
+│   └── <activation>/            relu, tanh
+│       ├── protocol.json        settings, config, Gurobi and Python version, machine, git commit
+│       ├── <method>.csv         one row per network and Gurobi seed
+│       ├── pwl_*.csv            tanh only: the piecewise-linear study (below)
+│       ├── pwl_protocol.json    its settings
+│       └── pwl_runs/            its per-solve records and accuracy check
 └── extended/                    longer time limits for the runs that hit 3000 s (below)
-    └── <benchmark>/<activation>/<method>.csv
-        ├── protocol.json        settings, config, Gurobi and Python version, machine, git commit
-        └── <method>.csv         one row per network and Gurobi seed
+    └── <benchmark>/<activation>/
 ```
 
 A method's CSV is named after its registry key without the activation prefix: `relu/bigm_ia.csv`
@@ -196,6 +199,9 @@ curvature direction, and the interpolation error estimate on seeded random
 intervals. The network integration test fixes two inputs in turn on a saved
 two-layer network and minimizes and maximizes its output. It compares both
 objectives with independent NumPy interpolation, for 4, 8 and 16 pieces.
-DCC has HiGHS and Gurobi cases, and SOS2 uses Gurobi. In the local check the
-eight grid tests passed. The integration test could not collect because Pyomo
-was unavailable. The native Gurobi benchmark results above are separate.
+DCC has HiGHS and Gurobi cases, and SOS2 uses Gurobi; CI runs all of them.
+
+The runtime CSVs record no git commit, but they reproduce with the package: rebuilding each
+of the 18 models with `embed(net, "tanh.pwl", representation=..., segments=...)` and solving
+it with `gurobi_direct` (2 threads, Gurobi 13.0.3) gives the same minimizer and the same
+objective within 5e-4, and recomputing `pwl_runs/accuracy.csv` gives the same errors within 1e-12.
