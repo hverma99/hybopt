@@ -1,0 +1,571 @@
+% APC 524 final project report.
+% Build: python docs/report/make_figures.py, then latexmk -pdf report.tex in docs/report/.
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\graphicspath{{figures/}}
+\setlength{\parskip}{2pt}
+\setlength{\bibsep}{1pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt plus 2pt}{3pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 1pt}{0.7em}
+\newtheorem{theorem}{Theorem}
+% A section with its author on the heading line
+\newcommand{\ownedsection}[2]{\section[#1]{#1\hfill{\normalsize\normalfont\itshape #2}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+  frame=single, rulecolor=\color{black!30}, xleftmargin=4pt, xrightmargin=4pt,
+  language=Python, keywordstyle=\bfseries, aboveskip=3pt, belowskip=0pt}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries hybopt: embedding trained neural networks\\[2pt] in mixed-integer optimization}\\[6pt]
+  {\large Brooke Soobrian \quad Harshit Verma \quad Zhe Li \quad Kouroche Bouchiat}\\[3pt]
+  APC 524 final project report, Fall 2026
+\end{center}
+
+\begin{abstract}
+\noindent
+A trained neural network often serves as a cheap surrogate of an expensive model, and one then
+wants the input that minimizes its prediction. Finding the \emph{global} minimum requires writing
+the network as constraints of a mathematical program, and how this is done decides whether a
+solver can cope. We built \textbf{hybopt}, a Python package on Pyomo that turns a trained network
+into an optimization model by any of six registered methods: four exact mixed-integer linear
+encodings of ReLU networks, a convex piecewise-quadratic relaxation of tanh with a certified bound,
+and a piecewise-linear approximation of tanh. On 120 trained benchmark networks, bound tightening
+solves the most ReLU networks (57 of 60 within 3000\,s) and is 20\% faster than the baseline,
+rescaling the weights leaves the relaxation unchanged as theory predicts, and the tanh relaxation
+solves all shallow networks but few deep ones. The package is tested, documented and on PyPI.
+\end{abstract}
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{Introduction}{all members}\label{sec:intro}
+
+Engineers increasingly replace a slow simulation, or a relationship known only through data, by an
+artificial neural network (ANN) trained to reproduce it, and then ask optimization questions of
+this \emph{surrogate}: which operating conditions give the lowest predicted cost? Local search over a
+trained network finds a local minimum at best, because networks are nonconvex. \emph{Deterministic
+global optimization} instead writes the network as algebraic constraints of a mathematical program
+and lets a solver prove that no better input exists.
+
+How the network is written down depends on its activation function. Networks with the rectified
+linear unit $\mathrm{ReLU}(t)=\max(0,t)$ can be written \emph{exactly} as a mixed-integer linear
+program (MILP) with one binary variable per neuron \citep{fischetti2018,grimstad2019}, but these
+programs grow hard quickly with depth; Plate et al.~\citep{plate2026} compare remedies that tighten
+bounds or rescale weights. Networks with the smooth $\tanh$ activation give nonconvex nonlinear
+programs \citep{schweidtmann2019}; approximating or relaxing $\tanh$ by simpler pieces is an
+alternative. Many such \emph{solution methods} exist, but each comes with its own code, if any, and
+comparing them on the same networks and solver is laborious.
+
+hybopt closes this gap. It reads a trained network, writes it into a Pyomo~\citep{bynum2021} model
+by a method chosen with a string key, and either minimizes the network output or embeds the network
+as one block of a larger model. It ships the four ReLU methods of \citep{plate2026}, two tanh
+formulations of our own, 120 trained benchmark networks, and a reproducible runtime study of every
+method on every network. Table~\ref{tab:contributions} lists who did what. Each member wrote the
+section on their own part, and every code change was reviewed by another member before merging.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Contributions of the team members.}\label{tab:contributions}
+\begin{tabular}{@{}p{2.4cm}p{12.0cm}c@{}}
+\toprule
+Member & Focus and contributions & Sec. \\
+\midrule
+Harshit Verma & Package architecture: data generation and training, network class, interval bounds,
+method registry, \code{embed}/\code{minimize\_output}, big-M baseline R1; packaging, tests, CI,
+documentation and release; code reviews & \ref{sec:package} \\
+Zhe Li & Bound tightening (R2), weight rescaling (R3) and their combination (R5); the resumable
+benchmark script and the ReLU runtime study; the layout of the results & \ref{sec:relu} \\
+Kouroche Bouchiat & The convex piecewise-quadratic relaxation of tanh (\code{tanh.pq}) and its proofs;
+first Sphinx documentation set-up; the tanh study on Princeton's Adroit cluster & \ref{sec:pq} \\
+Brooke Soobrian & Project proposal; the piecewise-linear approximation of tanh (\code{tanh.pwl}) with
+two encodings; its accuracy and optimization study & \ref{sec:pwl} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{Problem statement and notation}{all members}\label{sec:background}
+
+\paragraph{Feed-forward networks.}
+A dense feed-forward network has an input layer $k=0$, hidden layers $k=1,\dots,K$ and an output
+layer $k=K+1$ with $n_k$ neurons each. With weights $W^{(k)}\in\R^{n_k\times n_{k-1}}$, biases
+$b^{(k)}\in\R^{n_k}$ and an activation $\sigma$ applied entrywise, it maps an input $x^{(0)}=x$ to
+\begin{equation}\label{eq:network}
+  z^{(k)} = W^{(k)} x^{(k-1)} + b^{(k)} \ \ (k=1,\dots,K+1), \qquad
+  x^{(k)} = \sigma\big(z^{(k)}\big) \ \ (k=1,\dots,K), \qquad
+  F(x) = z^{(K+1)}.
+\end{equation}
+The $z^{(k)}$ are the \emph{pre-activations}; the output layer is linear. The activation is
+$\sigma(t)=\max(0,t)$ (ReLU) or $\sigma(t)=\tanh t$ in every hidden layer, and the input lies in a box
+$X=[x^L,x^U]\subset\R^{n_0}$, the domain the network was trained on. h$K$x$n$ denotes a network with
+$K$ hidden layers of $n$ neurons. Every method needs bounds $L^{(k)}\le z^{(k)}\le U^{(k)}$ over $X$;
+a neuron with $L<0<U$ is \emph{unstable}, and a ReLU neuron with $L\ge0$ or $U\le0$ is \emph{stable}
+(linear on all of $X$).
+
+\paragraph{The optimization problem.}
+The basic task is to find the global minimum of the (scalar) output over the box,
+\begin{equation}\label{eq:problem}
+  F^\star = \min_{x\in X} F(x),
+\end{equation}
+and more generally to optimize any objective of $(x,F(x))$ under further constraints. A
+\emph{formulation} adds variables for $x^{(k)}$ and $z^{(k)}$ and constraints that tie them together.
+It is \emph{exact} if its feasible points, projected onto $(x,y)$, form the graph
+$\{(x,F(x)):x\in X\}$, a \emph{relaxation} if they contain it (so its minimum bounds $F^\star$ from
+below), and an \emph{approximation} otherwise. Formulations with binary variables are solved by
+\emph{branch and bound}: the solver drops integrality to obtain a \emph{continuous relaxation} whose
+minimum is a lower (\emph{dual}) bound, branches on fractional binaries, and keeps the best feasible
+point (the \emph{incumbent}); it stops as \emph{optimal} when the relative gap between the two falls
+below $10^{-4}$, or at a time limit. The tighter the continuous relaxation, the less branching is
+needed, so formulations of the same set can differ in solve time by orders of magnitude.
+
+\paragraph{Benchmarks.}
+We use three test functions with known minima (Fig.~\ref{fig:functions}), on the domains of
+\citep{plate2026}: Peaks on $[-2,2]^2$, Ackley on $[-3.5,3.5]^2$ and Himmelblau on $[-5,5]^2$,
+\begin{gather*}
+  3(1-x_1)^2e^{-x_1^2-(x_2+1)^2} - 10\big(\tfrac{x_1}{5}-x_1^3-x_2^5\big)e^{-x_1^2-x_2^2}
+  - \tfrac13 e^{-(x_1+1)^2-x_2^2}, \\
+  -20\,e^{-0.2\sqrt{(x_1^2+x_2^2)/2}} - e^{(\cos 2\pi x_1+\cos 2\pi x_2)/2} + e + 20, \qquad
+  (x_1^2+x_2-11)^2 + (x_1+x_2^2-7)^2.
+\end{gather*}
+For each function and activation we trained 20 networks, h$K$x$n$ with $K\in\{1,2,3,4\}$ and
+$n\in\{10,20,30,40,50\}$: 60 ReLU and 60 tanh networks. The task is problem~\eqref{eq:problem} for
+each network, whose answer differs from the function's minimum by the network's approximation error.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{functions.pdf}
+  \caption{The test functions (darker is larger, levels at quantiles of the values) and their global
+  minimizers ($\times$). Ackley has many local minima, Himmelblau four global ones.}\label{fig:functions}
+\end{figure}
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{The hybopt package and the big-M baseline}{Harshit Verma}\label{sec:package}
+
+\paragraph{From data to a network.}
+The networks come from a scripted, seeded pipeline. \code{generate\_data.py} samples each function
+by Latin hypercube sampling~\citep{mckay1979} (10\,000 points; 15\,000 for Ackley), and every network
+is trained on the same 70/15/15\% split into training, validation and test rows, so that networks,
+and later other surrogate types, are compared on identical data. \code{fit\_ann} trains in
+PyTorch~\citep{paszke2019} with inputs scaled to $[-1,1]$, standardized outputs, He-normal
+initialization for ReLU~\citep{he2015}, Adam~\citep{kingma2015} (learning rate $3\cdot10^{-3}$, batches of
+64) and early stopping after 100 epochs without a better validation loss. The scalings are then
+folded into the first and last layers in double precision, so the saved network maps raw inputs to
+raw outputs and the optimization model needs no extra scaling. The median relative test error
+(RMSE over the standard deviation of the output) is 1.8\%, 10.4\% and 2.3\% for the ReLU networks
+on Peaks, Ackley and Himmelblau and 0.7\%, 8.3\% and 1.3\% for tanh; the oscillating Ackley is
+hardest to fit. All 120 networks are committed as \code{model.pt} plus a \code{meta.json} with their
+configuration and errors, and the script refuses to overwrite a network trained differently.
+
+Every method takes a \code{FeedForwardNet}: the weights and biases of~\eqref{eq:network} as float64
+NumPy arrays, the activation and the box, checked on construction. It is built from arrays, a
+PyTorch model or a saved folder, and a test checks every committed network against PyTorch.
+
+\paragraph{Interval bounds.}
+Since $\sigma$ is nondecreasing, bounds follow layer by layer by interval
+arithmetic~\citep{plate2026}. With $W^+=\max(W,0)$ and $W^-=\min(W,0)$ entrywise,
+\begin{equation}\label{eq:ia}
+  \begin{aligned}
+  L^{(k)} &= W^{(k)+}\ell^{(k-1)} + W^{(k)-}u^{(k-1)} + b^{(k)}, & \ell^{(k)} &= \sigma(L^{(k)}),\\
+  U^{(k)} &= W^{(k)+}u^{(k-1)} + W^{(k)-}\ell^{(k-1)} + b^{(k)}, & u^{(k)} &= \sigma(U^{(k)}),
+  \end{aligned}
+\end{equation}
+from $\ell^{(0)}=x^L$, $u^{(0)}=x^U$. They cost one pass through the network and are exact for
+layer 1, but they treat the neurons of a layer as independent and so loosen with every layer.
+
+\paragraph{The big-M encoding (R1, \code{relu.bigm\_ia}).}
+For an unstable ReLU neuron with pre-activation $z\in[L,U]$ and output $x$ (indices dropped), a
+binary $\delta$ selects the active ($\delta=1$) or inactive ($\delta=0$) branch:
+\begin{equation}\label{eq:bigm}
+  x \ge z, \qquad x \ge 0, \qquad x \le z - L(1-\delta), \qquad x \le U\delta, \qquad \delta\in\{0,1\}.
+\end{equation}
+With $\delta=1$ these force $x=z\ge0$, with $\delta=0$ they force $x=0\ge z$: the encoding is exact. A
+stable neuron needs no binary ($x=z$ if $L\ge0$, $x=0$ if $U\le0$). The bounds act as ``big-M''
+coefficients: with $\delta$ relaxed to $[0,1]$, the neuron becomes the triangle with corners $(L,0)$,
+$(0,0)$, $(U,U)$, which is tight only if $L$ and $U$ are. R1 uses the interval
+bounds~\eqref{eq:ia}. \code{add\_bigm(block, net, bounds)} writes~\eqref{eq:bigm} for any bounds,
+with binaries for the unstable neurons only; R2, R3 and R5 reuse it.
+
+\paragraph{Registry and interface.}
+A method is a function \code{method(block, net)} that adds its formulation to a Pyomo block,
+registered under a key that starts with its activation (\code{relu.bigm\_ia}, \code{tanh.pq},
+\dots); a key for the wrong activation raises an error. \code{embed} returns the network as a block,
+optionally tied to the user's variables, and \code{minimize\_output} solves~\eqref{eq:problem} and
+returns the minimizer, the objective and the dual bound. Method options pass through as keywords:
+\begin{lstlisting}
+net = FeedForwardNet.load("outputs/relu/models/peaks__relu__h2x10__t0")
+solution = minimize_output(net, "relu.bigm_obbt", solver="gurobi_direct")  # x, objective, bound
+m = pyo.ConcreteModel()                                   # or one block of a larger model
+m.x, m.y = pyo.Var(range(2)), pyo.Var()
+m.nn = embed(net, "relu.bigm_ia", inputs=m.x, outputs=m.y)
+m.budget = pyo.Constraint(expr=m.x[0] + m.x[1] == 1)
+m.cost = pyo.Objective(expr=m.y - 0.1 * m.x[0])
+\end{lstlisting}
+Solvers are reached through Pyomo: HiGHS~\citep{huangfu2018} comes with every install and
+Gurobi~\citep{gurobi2026} is an optional extra.
+
+\paragraph{Research software engineering.}
+All work went through GitHub pull requests; the protected \code{main} branch accepts a change only
+with an approving review and passing continuous integration (CI). The pytest suite (376 test
+functions) checks what can go wrong in a formulation: the encoded output against the forward pass
+at fixed inputs, networks with known minima, that sampled pre-activations lie within the computed
+bounds, that rescaling (Section~\ref{sec:relu}) preserves the network's function, and that HiGHS and
+Gurobi agree; warnings count as errors. \code{nox} runs the linters and then the tests on Python
+3.11--3.14 in fresh environments with the newest dependencies, and fails if branch coverage drops
+below 98\% or a changed line is untested. GitHub Actions runs it on Ubuntu and Windows for every
+pull request, with Gurobi's size-limited free license rather than a personal one; pre-commit hooks
+run the ruff linter and formatter and a spell checker. The Sphinx documentation renders the
+NumPy-style docstrings, runs its code examples as tests and is deployed to GitHub Pages on every
+merge. The package takes its version from git tags, and a release workflow publishes tagged versions
+to PyPI; version 0.1.0 was released on 30 November 2026.
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{Tighter bounds and rescaling for ReLU networks}{Zhe Li}\label{sec:relu}
+
+Loose interval bounds make every neuron's triangle relaxation, and thus the dual bound, weak.
+Following \citep{plate2026}, I implemented three variants of R1 that each change one ingredient.
+
+\paragraph{Optimization-based bound tightening (R2, \code{relu.bigm\_obbt}).}
+R2 computes each bound as the optimum of a linear program (LP). Forward through the layers
+$k=2,\dots,K+1$, for every neuron $i$ of layer $k$ it solves
+\begin{equation}\label{eq:obbt}
+  L_i^{(k)},\ U_i^{(k)} = \min,\ \max\ z_i^{(k)} \quad
+  \text{s.t. } x\in X \text{ and layers } 1,\dots,k-1 \text{ as in \eqref{eq:bigm} with } \delta\in[0,1],
+\end{equation}
+with the bounds already tightened for the earlier layers (layer 1 keeps its exact interval bounds).
+An LP sees all earlier neurons at once, so it can only tighten the bounds, and a neuron whose new
+bounds no longer straddle zero becomes stable and loses its binary. Each bound is widened by
+$10^{-6}$ against round-off and intersected with the interval bound. This takes $2n_k$ LPs per
+layer; with a persistent Gurobi interface each layer's LP is built once and only its objective
+changes, which keeps the tightening to about 1.5\,s at most (HiGHS is used without Gurobi).
+
+\paragraph{A-posteriori weight scaling (R3, \code{relu.bigm\_scaled}).}
+ReLU is positively homogeneous, $\max(0,ct)=c\max(0,t)$ for $c>0$. Scaling the incoming weights and
+bias of hidden neuron $i$ of layer $k$ by $c_i^{(k)}>0$ and its outgoing weights by $1/c_i^{(k)}$
+therefore leaves $F$ unchanged:
+\begin{equation}\label{eq:rescale}
+  \tilde W_{ij}^{(k)} = W_{ij}^{(k)}\, c_i^{(k)} / c_j^{(k-1)}, \qquad
+  \tilde b_i^{(k)} = b_i^{(k)} c_i^{(k)}, \qquad c^{(0)}=c^{(K+1)}=\mathbf 1.
+\end{equation}
+R3 picks the factors that minimize $\sum_{k,i,j}|\tilde W_{ij}^{(k)}| + \sum_{k\le K,i}|\tilde
+b_i^{(k)}|$. In $\gamma=\log c$ each term is $|W_{ij}^{(k)}|e^{\gamma_i^{(k)}-\gamma_j^{(k-1)}}$ or
+$|b_i^{(k)}|e^{\gamma_i^{(k)}}$, so the problem is smooth and convex; I solve it with SciPy's
+L-BFGS-B and the analytic gradient from $\gamma=0$, with $|\gamma|\le50$ so that neurons with
+all-zero incoming weights keep finite factors. R3 is R1 on the rescaled network.
+
+A short argument predicts what R3 can change. Since $\sigma(cL)=c\,\sigma(L)$, the interval bounds of
+the rescaled network are exactly $c_i^{(k)}L_i^{(k)}$ and $c_i^{(k)}U_i^{(k)}$, so the R3 model is
+the R1 model after the change of variables $\tilde x_i^{(k)}=c_i^{(k)}x_i^{(k)}$: same binaries, same
+stable neurons, same continuous relaxation. Only the magnitudes of the coefficients change, which
+matter through the solver's absolute tolerances and numerics. \textbf{R5}
+(\code{relu.bigm\_scaled\_obbt}) applies R2 to the rescaled network; the LPs~\eqref{eq:obbt} commute
+with the change of variables too, so R5 is R2 in other units.
+
+\paragraph{Benchmark protocol.}
+\code{scripts/benchmark.py} minimizes every network with every method of a YAML configuration and
+appends one row per run to a CSV file per method as soon as the run finishes, so a long study
+survives interruptions: reruns skip finished runs, and a solve interrupted by the user or by the
+computer sleeping is discarded rather than recorded with a wrong time. A row holds the status,
+incumbent, dual bound, gap, solve and build times (build includes tightening and scaling), nodes,
+the continuous-relaxation bound, model size, stable neurons, mean big-M $\max(-L,U)$ over unstable
+neurons, the minimizer and the network's value there. The settings (Gurobi 13.0.3, 3000\,s, 6
+threads, seed 0, other parameters at defaults), versions and git commit go into a
+\code{protocol.json}, and the script refuses to add runs under a changed protocol. The four methods
+ran on all 60 ReLU networks on one laptop (Apple M4), 20 hours in total.
+
+\begin{table}[ht]
+\centering\small
+\caption{ReLU study, 60 networks. SGM: shifted geometric mean of the solve time,
+$\exp(\mathrm{mean}\,\log(t+1))-1$ in seconds, runs at the limit counted at 3000\,s. Build time includes
+tightening and scaling. Big-M: median over networks of the mean $\max(-L,U)$ over unstable neurons,
+in the units of the (possibly rescaled) network.}\label{tab:relu}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & R1 \code{bigm\_ia} & R2 \code{bigm\_obbt} & R3 \code{bigm\_scaled} & R5 \code{scaled\_obbt} \\
+\midrule
+Solved to optimality (of 60)      & 55 & \textbf{57} & 55 & \textbf{57} \\
+SGM solve time, all (s)           & 5.96 & \textbf{4.79} & 6.00 & 4.82 \\
+\quad networks with $K=3$         & 18.9 & 15.2 & 17.7 & \textbf{13.2} \\
+\quad networks with $K=4$         & 69.3 & \textbf{43.9} & 72.7 & 51.4 \\
+Median build time (s)             & 0.003 & 0.11 & 0.005 & 0.11 \\
+Total time incl.\ build (h)       & 5.39 & \textbf{4.35} & 5.72 & 4.67 \\
+Stable hidden neurons (mean \%)   & 2.6 & 2.7 & 2.6 & 2.7 \\
+Big-M at $K=4$                    & 38.2 & 11.1 & 19.1 & 8.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{relu_runtime.pdf}
+  \caption{ReLU study. (a) Networks solved to optimality within a given time, including tightening
+  and scaling. (b) Median big-M by depth; colour is the bound type, dashes mark the rescaled
+  network.}\label{fig:relu}
+\end{figure}
+
+\paragraph{Results.}
+Where methods finish they agree: optima of any two methods differ by at most $3\cdot10^{-5}$, and
+each lies within $10^{-4}$ of the network evaluated at its minimizer, so all four encodings are exact
+up to Gurobi's tolerances. Every method solves all Peaks and Himmelblau networks; the hard ones are
+Ackley's deep networks, of which h3x40, h4x40 and h4x50 hit the limit with every method and h3x50
+and h4x30 with R1 and R3 (Table~\ref{tab:relu}). Solve time grows about a hundredfold from $K=2$
+(SGM 0.5--0.7\,s) to $K=4$.
+
+Tightening pays off on the deep networks. R2 solves the two Ackley networks that R1 cannot (h4x30
+in 1953\,s, h3x50 in 2905\,s), lowers the SGM by 20\% overall and by 37\% at $K=4$, and beats R1 on 39
+of the 55 networks both solve. Where it stops at the limit its dual bound is much better: on Ackley
+h4x50, with incumbents near 0.25, R1 ends at $-42.6$ and R2 at $-25.7$. On small networks, solved in
+milliseconds, the tightening costs more than it saves (Fig.~\ref{fig:relu}a). Surprisingly, it
+almost never stabilizes a neuron here: 97\% of the hidden neurons stay unstable under either bound.
+Its gain comes from big-M coefficients 3.4 times smaller at $K=4$ (Fig.~\ref{fig:relu}b), which
+tighten every triangle relaxation.
+
+Scaling behaves as predicted. The continuous-relaxation bounds of R1 and R3 agree on all 60
+networks to $10^{-4}$, and so do those of R2 and R5. Rescaling halves the big-M of the deepest
+networks, yet R3 beats R1 on only 19 of 55 networks (median time ratio 1.05), and R5 matches R2
+(median ratio 0.99). Each run used one seed, and the times of hard MILPs vary between seeds, so
+differences of this size are not significant. For these networks the bounds matter, the units do not.
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{A convex piecewise-quadratic relaxation of tanh}{Kouroche Bouchiat}\label{sec:pq}
+
+No exact MILP exists for tanh networks, and the exact formulations of \citep{schweidtmann2019},
+which write $\tanh$ through exponentials, are nonconvex programs that need spatial branch and bound.
+I designed \code{tanh.pq}, a relaxation whose only nonconvexity is binary variables: every
+constraint is a convex quadratic, Gurobi solves it as a convex mixed-integer quadratically
+constrained program (MIQCP), and its dual bound is a \emph{certified} lower bound on $F^\star$.
+
+\paragraph{A quadratic enclosure on one piece.}
+Write $f=\tanh$, so $f'=1-f^2$ and $f''=-2ff'$. On $[a,b]$ let $\ell$ be the chord through
+$(a,f(a))$ and $(b,f(b))$, and for a curvature $\kappa$ let
+\begin{equation}\label{eq:qk}
+  q_\kappa(z) = \ell(z) + \tfrac{\kappa}{2}(z-a)(z-b),
+\end{equation}
+a parabola with $q_\kappa''=\kappa$ that matches $f$ at both ends. The minimum $\underline c$ and
+maximum $\overline c$ of $f''$ on $[a,b]$ are attained at $a$, $b$ or $\pm\operatorname{arctanh}(1/\sqrt3)$,
+where $f'''$ vanishes, so they are computed exactly.
+
+\begin{theorem}
+If $\kappa\le\underline c$ then $q_\kappa\ge f$ on $[a,b]$; if $\kappa\ge\overline c$ then
+$q_\kappa\le f$.
+\end{theorem}
+\noindent\emph{Proof.} In the first case $h=q_\kappa-f$ has $h''=\kappa-f''\le0$ and $h(a)=h(b)=0$;
+a concave function vanishing at both ends of an interval is nonnegative on it. The second case is
+symmetric. $\square$
+
+I take $q_{\mathrm{up}}$ with $\kappa_{\mathrm{up}}=\min(\underline c,0)$ and $q_{\mathrm{lo}}$ with
+$\kappa_{\mathrm{lo}}=\max(\overline c,0)$. Clipping at 0 keeps the theorem valid and makes
+$q_{\mathrm{up}}$ concave and $q_{\mathrm{lo}}$ convex, so $y\le q_{\mathrm{up}}(z)$ and
+$y\ge q_{\mathrm{lo}}(z)$ are convex constraints. On a piece with $b\le0$, where $\tanh$ is convex,
+the upper bound is the chord, and on one with $a\ge0$ the lower bound is (Fig.~\ref{fig:pq}a); this is
+why 0 is always a breakpoint. Using $|f''|\le4/(3\sqrt3)$, the band between the curves is at most
+\begin{equation}\label{eq:band}
+  w = \tfrac{1}{8}(\kappa_{\mathrm{lo}}-\kappa_{\mathrm{up}})(b-a)^2 \le \frac{(b-a)^2}{6\sqrt3}
+\end{equation}
+wide, and every $(z,y)$ in it satisfies $|y-\tanh z|\le w$.
+
+\paragraph{Constraints per neuron.}
+A neuron with interval bounds $[l,u]$ is split into pieces $[a_s,b_s]$, $s=1,\dots,S$, with a binary
+$\zeta_s$ each:
+\begin{equation}\label{eq:pq}
+  \textstyle\sum_s \zeta_s = 1,\quad \sum_s a_s\zeta_s \le z \le \sum_s b_s\zeta_s,\quad
+  q_{\mathrm{lo},s}(z) - M_{\mathrm{lo},s}(1-\zeta_s) \le y \le q_{\mathrm{up},s}(z) + M_{\mathrm{up},s}(1-\zeta_s).
+\end{equation}
+The selected piece's band holds and the others are switched off by the smallest valid constants
+$M$, in closed form because a convex quadratic attains its maximum over $[l,u]$ at an endpoint.
+Every constraint is convex in $z$ and affine in $(y,\zeta)$, so even with $\zeta$ relaxed each
+branch-and-bound node is a convex program. With the true values and the right piece all constraints
+hold, so the model contains the graph of $F$ and $\text{dual bound}\le F^\star\le F(x^\star)$, where
+$x^\star$ is the relaxation's minimizer: the method brackets the true minimum. Each pre-activation
+is its own variable so that every quadratic has one variable, which Gurobi's convexity check accepts.
+
+\paragraph{Choosing the pieces.}
+\code{tanh\_pieces} starts from the breakpoints $\{l,0,u\}$ and bisects the piece with the widest
+band until all bands are narrower than \code{tol} or there are \code{max\_pieces} pieces. Halving a
+piece at least quarters its band by~\eqref{eq:band}, so the loop terminates, and the breakpoints for
+a smaller \code{tol} contain those for a larger one, so the bound can only improve as \code{tol}
+falls. With the defaults ($\code{tol}=0.02$, $\code{max\_pieces}=12$) the piece limit is reached first
+on the benchmark networks, at bands of about 0.023, and the method warns about it.
+
+\paragraph{The tanh study.}
+I ran \code{tanh.pq} on all 60 tanh networks with the protocol of Section~\ref{sec:relu}, on
+Princeton's Adroit cluster as one Slurm array task per network (6 cores of an Intel Xeon Gold 6226R
+each), and reran the 28 networks that hit 3000\,s with a 10-hour limit. The hardware differs from the
+ReLU study, so times compare only roughly across activations.
+
+\begin{table}[ht]
+\centering\small
+\caption{\code{tanh.pq} on the 60 tanh networks, by depth (15 networks each). Sizes are means; ``no
+point'' counts networks for which the solver found no feasible point.}\label{tab:pq}
+\begin{tabular}{@{}crrrrcr@{}}
+\toprule
+$K$ & binaries & constraints & solved, 3000\,s & solved, 10\,h & no point, 3000\,s\,/\,10\,h & SGM, 3000\,s (s) \\
+\midrule
+1 & 238 & 359 & 15 & 15 & 0\,/\,0 & 4.4 \\
+2 & 578 & 820 & 14 & 15 & 0\,/\,0 & 194 \\
+3 & 878 & 1239 & 3 & 8 & 5\,/\,2 & 1701 \\
+4 & 1186 & 1667 & 0 & 2 & 13\,/\,10 & 3000 \\
+\midrule
+all & & & 32 & 40 & 18\,/\,12 & 270 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{tanh_pq.pdf}
+  \caption{(a) The enclosure of $\tanh$ on $[-3,3]$ for a coarse tolerance, breakpoints dotted.
+  (b) tanh networks solved by \code{tanh.pq} within a given time, by depth; past 3000\,s the times are
+  those of the 10-hour rerun.}\label{fig:pq}
+\end{figure}
+
+Depth decides the outcome (Table~\ref{tab:pq}, Fig.~\ref{fig:pq}b). All one-layer networks solve in
+under a minute and all two-layer ones but Himmelblau h2x50 within 3000\,s; of the deeper ones only
+the three h3x10 do. Ten more hours solve Himmelblau h2x50, five three-layer and two four-layer
+networks, 40 of 60 in all. On the four-layer networks the dual bound barely moved in nine extra
+hours (Ackley h4x50: $-1.663$ in both runs), and for 10 of them Gurobi found no feasible point: with
+up to 12 pieces per neuron the models have about ten times as many binaries as ReLU models of the
+same size, and every node is a quadratic program rather than an LP.
+
+Where it finishes, the bracket is informative: $F(x^\star)-\text{bound}$ is 0.02--0.50 on Ackley and
+0.12--0.45 on Peaks, small against output ranges of about 12 and 15. On Himmelblau, whose outputs
+span 0--800, it is 12--25, because large output weights multiply the band width. For the three h1x10
+networks the exact minima of Section~\ref{sec:pwl} lie inside the brackets (Table~\ref{tab:pwl}).
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{Piecewise-linear approximation of tanh}{Brooke Soobrian}\label{sec:pwl}
+
+The quickest way to remove the nonlinearity is to replace $\tanh$ by a piecewise-linear (PWL)
+function, which turns a tanh network into an MILP. I implemented this as \code{tanh.pwl}. Unlike
+\code{tanh.pq} it is an \emph{approximation}: its optimum is neither exact nor a bound, and its value
+lies in speed and simplicity.
+
+\paragraph{The interpolant and its error.}
+For a neuron with interval bounds $[l,u]$ I place $S+1$ equally spaced knots $t_j=l+jh$,
+$h=(u-l)/S$, and replace $\tanh$ by the linear interpolant $\hat\sigma$ of the points
+$(t_j,\tanh t_j)$ (Fig.~\ref{fig:pwl}a). It is exact at the knots, and the classical interpolation
+error bound gives
+\begin{equation}\label{eq:pwlerror}
+  \big|\tanh z - \hat\sigma(z)\big| \le \frac{h^2}{8}\max_z|\tanh''z| = \frac{h^2}{6\sqrt3},
+\end{equation}
+so doubling $S$ divides the error bound of a neuron by four. The chord lies above $\tanh$ where it
+is convex ($z<0$) and below where it is concave, so errors have both signs, and they propagate
+through the following layers multiplied by the weights.
+
+\paragraph{Two encodings.}
+Both encodings write $(z,y)$ as a convex combination of neighbouring knots. In the SOS2
+encoding~\citep{beale1970}, weights $\lambda_j\ge0$ with $\sum_j\lambda_j=1$ give
+$z=\sum_j\lambda_jt_j$ and $y=\sum_j\lambda_j\tanh t_j$, and at most two consecutive $\lambda_j$ may
+be nonzero, which the solver enforces by branching. The disaggregated convex combination (DCC)
+encoding~\citep{vielma2010} uses a binary $\delta_s$ per segment and endpoint weights with
+$\lambda_{s,0}+\lambda_{s,1}=\delta_s$ and $\sum_s\delta_s=1$, a pure MILP. Both describe the same
+interpolant. \code{piecewise\_linear\_tanh} builds either with Pyomo's \code{Piecewise} after checking
+that the knots are finite, increasing and cover the variable's bounds; \code{tanh\_grid} makes the
+knots, keeping both interval ends exact; and \code{tanh.pwl} applies them to every hidden neuron
+(options \code{representation} and \code{segments}). The tests cover the grid (nesting under
+refinement, the bound~\eqref{eq:pwlerror} on random intervals) and fix the inputs of a saved
+two-layer network, comparing the model's optimum with an independent NumPy interpolation for 4, 8
+and 16 segments, with HiGHS and Gurobi.
+
+\paragraph{Accuracy.}
+I compared the PWL network with the true one on the first 64 points of each data set, for all 60
+tanh networks (Fig.~\ref{fig:pwl}b). The median mean absolute error is 1.89, 0.82 and 0.31 for 4, 8
+and 16 segments, and each doubling divides a network's error by 3.4 and 3.7 (medians), close to the
+factor 4 of~\eqref{eq:pwlerror} although the errors pass through several layers. Relative to the
+output range, Peaks and Himmelblau reach about 1\% with 16 segments and Ackley 2.4\%.
+
+To check the encodings in isolation, I fixed the inputs of the Peaks h2x10 network at
+$(0.37,-1.21)$ and solved each model: both encodings reproduce an independent NumPy evaluation of
+the PWL network within $7\cdot10^{-6}$ for 4, 8 and 16 segments. At this point the true network
+gives $-4.280$ and the PWL network $-0.597$, $-2.300$ and $-3.739$: over two layers the errors of
+single neurons add up, and only 16 segments come within 0.6.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{tanh_pwl.pdf}
+  \caption{(a) The interpolant for $S=4$; the shaded area is the error. (b) Mean absolute error of the
+  PWL network on 64 data points over the output range of the data; thin lines are single networks,
+  markers the medians per function.}\label{fig:pwl}
+\end{figure}
+
+\paragraph{Optimization.}
+I minimized the h1x10 network of each function with both encodings and $S\in\{4,8,16\}$ (Gurobi
+13.0.0, 2 threads, Apple M1), and computed each network's exact minimum with Gurobi's global
+nonlinear solver, writing $\tanh z=2\,\mathrm{logistic}(2z)-1$. All 21 solves were optimal, and
+rebuilding the 18 PWL models with the package reproduces every optimum (Table~\ref{tab:pwl}). The PWL
+models solve in 0.006--0.6\,s; SOS2 beats DCC in eight of nine cases (median 0.13 against 0.20\,s),
+and both return the same minimizer. Accuracy, however, is not monotone in $S$ and comes with no
+guarantee. With 8 segments the Peaks minimizer is within 0.004 of the true minimum, yet the
+approximate optimum ($-6.074$) lies \emph{below} the true minimum ($-6.052$), and with 16 segments
+above it. On Himmelblau, with large output weights, 4 segments predict $-34.8$ for a network whose
+minimum is $-3.37$, and only 16 segments find a good minimizer. Since $\hat x$ is feasible,
+$F(\hat x)$ is a valid upper bound, which together with the dual bound of \code{tanh.pq} brackets
+the true minimum.
+
+\begin{table}[ht]
+\centering\small
+\caption{Minimizing the h1x10 tanh networks. ``Value'' is the model's optimum: of the approximated
+network for PWL (both encodings agree), the dual bound for \code{tanh.pq}, the global minimum for the
+exact solve. $F(\hat x)$ is the true network at the model's minimizer.}\label{tab:pwl}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Peaks} & \multicolumn{2}{c}{Ackley} & \multicolumn{2}{c}{Himmelblau} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Model & value & $F(\hat x)$ & value & $F(\hat x)$ & value & $F(\hat x)$ \\
+\midrule
+PWL, $S=4$  & $-3.757$ & $-5.509$ & 2.9981 & 2.9981 & $-34.79$ & 5.22 \\
+PWL, $S=8$  & $-6.074$ & $-6.049$ & 2.9981 & 2.9981 & $-4.91$ & 5.22 \\
+PWL, $S=16$ & $-5.991$ & $-6.049$ & 2.9981 & 2.9981 & $-1.22$ & $-2.05$ \\
+\code{tanh.pq} (Section~\ref{sec:pq}) & $-6.269$ & $-6.048$ & 2.9736 & 2.9963 & $-21.47$ & 3.46 \\
+Exact (Gurobi nonlinear) & $-6.052$ & & 2.9962 & & $-3.37$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------
+\ownedsection{Discussion and conclusions}{all members}\label{sec:discussion}
+
+The three kinds of formulation answer different questions. The ReLU encodings are exact: they solve
+55 to 57 of the 60 networks within 3000\,s and certify the minimum. Among them, tightening the bounds
+matters, while rescaling the weights does not, because it is a change of variables that leaves the
+relaxation unchanged. For tanh, \code{tanh.pq} gives up exactness for a convex model with a
+certified bound, which brackets the minimum to a small fraction of the output range on the 40
+networks it solves within 10 hours, but deep networks stay out of reach. \code{tanh.pwl} solves small
+networks in under a second with any MILP solver, but its optimum can be far off unless the segments
+are fine. Pairing the two, the PWL minimizer as an upper bound and the \code{tanh.pq} dual bound
+below it, is a natural next step.
+
+A minimum of a surrogate is only as good as the surrogate. At the minimizers of the ReLU networks
+the true functions are near their minima (medians $-6.51$ for Peaks against $-6.55$, and 0.10 for
+Ackley against 0), but the shallow Himmelblau h1x10 network predicts $-43.3$ where the true function
+is 15.0. Our comparisons also have limits: one solver seed per run, three different machines, and a
+PWL optimization study of three small networks. Every result is committed with its protocol, so each
+study can be rerun or extended. The engineering practices that paid off most were those that make
+results trustworthy: one registry through which every method runs the same benchmark, tests that
+check a formulation against the network it encodes, resumable runs with recorded protocols, and
+review before merge. hybopt is at \url{https://github.com/hverma99/hybopt}, documented at
+\url{https://hverma99.github.io/hybopt/}, and installed with \code{pip install hybopt}.
+
+{\footnotesize
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+}
+
+\end{document}
