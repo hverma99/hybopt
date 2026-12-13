@@ -23,6 +23,13 @@ All notable changes to hybopt are documented here. The format follows
 - The 28 tanh networks that hit 3000 s, solved again with a 10 h limit
   (`configs/benchmark_tanh_10h.yaml`), in `results/extended/<benchmark>/tanh/pq.csv`;
   `scripts/slurm/benchmark_tanh.sbatch` takes an optional config and list of networks.
+- `tanh.pwl`: a piecewise-linear approximation of tanh with uniform knots over each neuron's
+  interval bounds, encoded with binaries (`representation="DCC"`) or SOS2 constraints
+  (`"SOS2"`), with `segments` pieces per neuron (default 8).
+- Results of `tanh.pwl` (both encodings; 4, 8 and 16 segments) on one single-layer tanh network
+  per benchmark, beside a nonlinear Gurobi baseline, and its approximation error on all 60 tanh
+  networks, in `results/<benchmark>/tanh/pwl_*.csv` and `pwl_runs/` (moved from
+  `outputs/pwl_testing/`).
 
 ### Changed
 

@@ -211,16 +211,21 @@ def test_rows_are_added_in_order(tmp_path):
 
 def test_committed_results_match_their_folders():
     # each results/<benchmark>/<activation>/<method>.csv holds only that benchmark, activation
-    # and method, once per network and seed, next to a protocol.json
+    # and method, once per network and seed, next to the corresponding protocol
     csvs = sorted((ROOT / "results").glob("*/*/*.csv"))
     assert csvs
     for path in csvs:
         frame = pd.read_csv(path)
         benchmark, activation = path.parent.parent.name, path.parent.name
         assert set(frame["function"]) == {benchmark} and set(frame["activation"]) == {activation}
-        assert set(frame["method"]) == {f"{activation}.{path.stem}"}
+        method = f"{activation}.{path.stem}"
+        assert set(frame["method"]) == {method}
         assert not frame.duplicated(["network", "gurobi_seed"]).any()
-        assert (path.parent / "protocol.json").exists()
+        if path.stem.startswith("pwl_"):
+            protocol = json.loads((path.parent / "pwl_protocol.json").read_text())
+            assert method in protocol["config"]["methods"]
+        else:
+            assert (path.parent / "protocol.json").exists()
 
 
 def test_awake_clock_with_and_without_an_uptime_clock(monkeypatch):

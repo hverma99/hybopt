@@ -1,0 +1,1 @@
+{"network": "ackley__tanh__h1x10__t0", "segments": 16, "method": "sos2", "status": 2, "runtime": 0.14504504203796387, "lower_bound": 2.997794661044809, "gap": 9.642123559878563e-05, "objective": 2.998083739983447, "x": [0, 0], "nn_output": 2.998083739983449, "benchmark_output": 0.0}
